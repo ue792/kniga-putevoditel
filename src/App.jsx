@@ -1,233 +1,146 @@
-
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { createClient } from '@supabase/supabase-js'
 import './App.css'
 
-const books = [
-  {
-    title: 'Цветы для Элджернона',
-    author: 'Дэниел Киз',
-    category: 'Эмпатия',
-    description: 'История, которая помогает по-новому взглянуть на людей, доброту и человеческое достоинство.',
-    color: 'cover-blue',
-    symbol: '✿',
-  },
-  {
-    title: 'Маленький принц',
-    author: 'Антуан де Сент-Экзюпери',
-    category: 'Эмпатия',
-    description: 'Напоминает о дружбе, любви и том, что действительно важно в жизни.',
-    color: 'cover-sand',
-    symbol: '✦',
-  },
-  {
-    title: 'Атомные привычки',
-    author: 'Джеймс Клир',
-    category: 'Мотивация',
-    description: 'Помогает понять, как маленькие действия постепенно меняют нашу жизнь.',
-    color: 'cover-green',
-    symbol: '↗',
-  },
-  {
-    title: 'Человек в поисках смысла',
-    author: 'Виктор Франкл',
-    category: 'Мотивация',
-    description: 'Книга о внутренней силе, надежде и поиске смысла даже в трудные времена.',
-    color: 'cover-brown',
-    symbol: '∞',
-  },
-  {
-    title: 'Думай медленно… решай быстро',
-    author: 'Даниэль Канеман',
-    category: 'Мышление',
-    description: 'Рассказывает о том, как мы принимаем решения и почему иногда ошибаемся.',
-    color: 'cover-red',
-    symbol: '◈',
-  },
-  {
-    title: '1984',
-    author: 'Джордж Оруэлл',
-    category: 'Мышление',
-    description: 'Заставляет задуматься о свободе, обществе и ценности собственного мнения.',
-    color: 'cover-dark',
-    symbol: '1984',
-  },
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null
+
+const starterBooks = [
+  { id: 'b1', title: 'Цветы для Элджернона', author: 'Дэниел Киз', category: 'Эмпатия', description: 'История, которая помогает по-новому взглянуть на людей, доброту и человеческое достоинство.', color: 'cover-blue' },
+  { id: 'b2', title: 'Маленький принц', author: 'Антуан де Сент-Экзюпери', category: 'Эмпатия', description: 'Напоминает о дружбе, любви и том, что действительно важно в жизни.', color: 'cover-sand' },
+  { id: 'b3', title: 'Атомные привычки', author: 'Джеймс Клир', category: 'Мотивация', description: 'Помогает понять, как маленькие действия постепенно меняют нашу жизнь.', color: 'cover-green' },
+  { id: 'b4', title: 'Человек в поисках смысла', author: 'Виктор Франкл', category: 'Мотивация', description: 'Книга о внутренней силе, надежде и поиске смысла даже в трудные времена.', color: 'cover-brown' },
+  { id: 'b5', title: 'Думай медленно… решай быстро', author: 'Даниэль Канеман', category: 'Мышление', description: 'Рассказывает о том, как мы принимаем решения и почему иногда ошибаемся.', color: 'cover-red' },
+  { id: 'b6', title: '1984', author: 'Джордж Оруэлл', category: 'Мышление', description: 'Заставляет задуматься о свободе, обществе и ценности собственного мнения.', color: 'cover-dark' },
+  { id: 'b7', title: 'Понедельник начинается в субботу', author: 'Аркадий и Борис Стругацкие', category: 'Фантастика', description: 'Ироничное путешествие в мир науки, открытий и необыкновенных событий.', color: 'cover-blue' },
+  { id: 'b8', title: 'Марсианин', author: 'Энди Вейер', category: 'Фантастика', description: 'История находчивости, научного мышления и силы человеческого характера.', color: 'cover-red' },
+  { id: 'b9', title: 'Гордость и предубеждение', author: 'Джейн Остин', category: 'Отношения', description: 'Роман о чувствах, первых впечатлениях и умении понимать другого человека.', color: 'cover-sand' },
+  { id: 'b10', title: 'Тонкое искусство пофигизма', author: 'Марк Мэнсон', category: 'Саморазвитие', description: 'Помогает разобраться с приоритетами и ответственностью за собственный выбор.', color: 'cover-green' },
+  { id: 'b11', title: 'Вино из одуванчиков', author: 'Рэй Брэдбери', category: 'Эмпатия', description: 'Тёплая история о взрослении, памяти и внимании к простым моментам жизни.', color: 'cover-brown' },
+  { id: 'b12', title: 'Sapiens. Краткая история человечества', author: 'Юваль Ной Харари', category: 'Мышление', description: 'Большой взгляд на историю людей, общества и идей, которые нас объединяют.', color: 'cover-dark' },
+]
+
+const quiz = [
+  { q: 'Что тебе сейчас ближе всего?', a: [['Хочу вдохновения и перемен', 'Мотивация'], ['Хочу лучше понять людей', 'Эмпатия'], ['Хочу разобраться в сложных вопросах', 'Мышление'], ['Хочу отвлечься и отправиться в приключение', 'Фантастика']] },
+  { q: 'Какую историю ты скорее выберешь?', a: [['О преодолении себя', 'Саморазвитие'], ['О дружбе и чувствах', 'Отношения'], ['С загадками и неожиданностями', 'Фантастика'], ['О жизни и человеческом выборе', 'Эмпатия']] },
+  { q: 'Какого эффекта ждёшь от чтения?', a: [['Нового плана действий', 'Мотивация'], ['Эмоций и сопереживания', 'Эмпатия'], ['Пищи для размышлений', 'Мышление'], ['Новых миров', 'Фантастика']] },
+  { q: 'Какой вечер с книгой тебе нравится?', a: [['Спокойный и уютный', 'Отношения'], ['С ярким сюжетом', 'Фантастика'], ['С полезными идеями', 'Саморазвитие'], ['С глубокими вопросами', 'Мышление']] },
+  { q: 'Что хочется унести с последней страницы?', a: [['Смелость действовать', 'Мотивация'], ['Тепло и понимание', 'Эмпатия'], ['Новую идею', 'Мышление'], ['Желание исследовать мир', 'Фантастика']] },
 ]
 
 function App() {
-  const [theme, setTheme] = useState('light')
+  const [theme, setTheme] = useState(() => localStorage.getItem('kp-theme') || 'light')
   const [search, setSearch] = useState('')
-  const [favorites, setFavorites] = useState([])
+  const [favorites, setFavorites] = useState(() => JSON.parse(localStorage.getItem('kp-favorites') || '[]'))
+  const [showFavorites, setShowFavorites] = useState(false)
+  const [books, setBooks] = useState(starterBooks)
+  const [quizAnswers, setQuizAnswers] = useState({})
+  const [quizResult, setQuizResult] = useState('')
+  const [feedback, setFeedback] = useState({ name: '', email: '', message: '' })
+  const [feedbackStatus, setFeedbackStatus] = useState('')
+  const [adminOpen, setAdminOpen] = useState(false)
+  const [session, setSession] = useState(null)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [adminEmail, setAdminEmail] = useState('')
+  const [adminPassword, setAdminPassword] = useState('')
+  const [adminMessage, setAdminMessage] = useState('')
+  const [editing, setEditing] = useState(null)
+  const [bookForm, setBookForm] = useState({ title: '', author: '', category: '', description: '' })
+  const [messages, setMessages] = useState([])
 
-  const filteredBooks = books.filter((book) =>
-    `${book.title} ${book.author} ${book.category}`
-      .toLowerCase()
-      .includes(search.toLowerCase())
-  )
+  useEffect(() => { localStorage.setItem('kp-theme', theme) }, [theme])
+  useEffect(() => { localStorage.setItem('kp-favorites', JSON.stringify(favorites)) }, [favorites])
+  useEffect(() => {
+    if (!supabase) return
+    supabase.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession))
+    return () => listener.subscription.unsubscribe()
+  }, [])
+  useEffect(() => {
+    if (!supabase) return
+    supabase.from('books').select('*').order('created_at', { ascending: false }).then(({ data }) => {
+      if (data?.length) setBooks(data)
+    })
+  }, [session])
+  useEffect(() => {
+    let active = true
+    async function checkAdmin() {
+      if (!supabase || !session?.user) { setIsAdmin(false); return }
+      const { data } = await supabase.from('admin_users').select('user_id').eq('user_id', session.user.id).maybeSingle()
+      if (active) setIsAdmin(Boolean(data))
+    }
+    checkAdmin()
+    return () => { active = false }
+  }, [session])
+  useEffect(() => {
+    if (supabase && isAdmin) supabase.from('feedback').select('*').order('created_at', { ascending: false }).then(({ data }) => setMessages(data || []))
+  }, [isAdmin])
 
-  function toggleFavorite(title) {
-    setFavorites((current) =>
-      current.includes(title)
-        ? current.filter((item) => item !== title)
-        : [...current, title]
-    )
+  const filteredBooks = useMemo(() => books.filter(book => {
+    const matchesSearch = `${book.title} ${book.author} ${book.category}`.toLowerCase().includes(search.toLowerCase())
+    return matchesSearch && (!showFavorites || favorites.includes(book.id)) && (!quizResult || book.category === quizResult)
+  }), [books, search, showFavorites, favorites, quizResult])
+
+  function toggleFavorite(id) { setFavorites(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]) }
+  function chooseQuiz(index, category) { setQuizAnswers(current => ({ ...current, [index]: category })) }
+  function finishQuiz() {
+    const counts = Object.values(quizAnswers).reduce((acc, item) => ({ ...acc, [item]: (acc[item] || 0) + 1 }), {})
+    const winner = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0]
+    if (winner) { setQuizResult(winner); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' }) }
   }
+  async function sendFeedback(event) {
+    event.preventDefault()
+    if (!supabase) { setFeedbackStatus('Форма пока не подключена. Нужно завершить настройку базы данных.'); return }
+    const { error } = await supabase.from('feedback').insert({ name: feedback.name, email: feedback.email, message: feedback.message })
+    setFeedbackStatus(error ? 'Не удалось отправить сообщение. Попробуй ещё раз.' : 'Спасибо! Сообщение отправлено владельцу сайта.')
+    if (!error) setFeedback({ name: '', email: '', message: '' })
+  }
+  async function signIn(event) {
+    event.preventDefault()
+    if (!supabase) { setAdminMessage('Сначала подключим базу данных Supabase — инструкция будет в настройках проекта.'); return }
+    const { error } = await supabase.auth.signInWithPassword({ email: adminEmail, password: adminPassword })
+    setAdminMessage(error ? 'Не удалось войти. Проверь почту и пароль администратора.' : 'Вход выполнен, проверяем права администратора…')
+  }
+  async function saveBook(event) {
+    event.preventDefault()
+    if (!supabase || !isAdmin) return
+    const payload = { title: bookForm.title, author: bookForm.author, category: bookForm.category, description: bookForm.description }
+    const result = editing
+      ? await supabase.from('books').update(payload).eq('id', editing)
+      : await supabase.from('books').insert(payload)
+    if (result.error) { setAdminMessage('Не удалось сохранить книгу: ' + result.error.message); return }
+    const { data } = await supabase.from('books').select('*').order('created_at', { ascending: false })
+    setBooks(data || [])
+    setBookForm({ title: '', author: '', category: '', description: '' }); setEditing(null); setAdminMessage('Книга сохранена.')
+  }
+  async function deleteBook(id) {
+    if (!supabase || !isAdmin || !window.confirm('Удалить эту книгу?')) return
+    const { error } = await supabase.from('books').delete().eq('id', id)
+    if (!error) setBooks(current => current.filter(book => book.id !== id))
+  }
+  async function signOut() { await supabase?.auth.signOut(); setIsAdmin(false); setAdminMessage('Вы вышли из панели администратора.') }
 
   return (
     <div className={`site ${theme}`}>
       <header className="header">
-        <a className="brand" href="#home">
-          <span className="brand-icon">К</span>
-          <span>книга — твой путеводитель</span>
-        </a>
-
-        <nav className="navigation">
-          <a href="#home">Главная</a>
-          <a href="#catalog">Каталог</a>
-          <a href="#about">О проекте</a>
-          <a href="#feedback">Обратная связь</a>
-        </nav>
-
-        <button
-          className="theme-button"
-          onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-        >
-          {theme === 'light' ? '☾ Тёмная' : '☀ Светлая'}
-        </button>
+        <a className="brand" href="#home"><span className="brand-icon">К</span><span>книга — твой путеводитель</span></a>
+        <nav className="navigation"><a href="#home">Главная</a><a href="#quiz">Подбор книги</a><a href="#catalog">Каталог</a><a href="#about">О проекте</a><a href="#feedback">Обратная связь</a></nav>
+        <div className="header-actions"><button className="theme-button" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? '☾ Тёмная' : '☀ Светлая'}</button><button className="admin-link" onClick={() => setAdminOpen(true)}>Администратор</button></div>
       </header>
-
       <main>
         <section className="hero-section" id="home">
-          <div className="hero-content">
-            <div className="eyebrow">
-              <span>✦</span> ПРОСТРАНСТВО ДЛЯ ЛЮБИТЕЛЕЙ ЧТЕНИЯ
-            </div>
-
-            <h1>
-              Каждая книга —
-              <br />
-              <span>новый путь.</span>
-            </h1>
-
-            <p className="hero-description">
-              Книги помогают нам лучше понимать себя, открывать новые
-              горизонты и находить ответы на важные вопросы.
-              Найди историю, которая станет твоим путеводителем.
-            </p>
-
-            <div className="hero-actions">
-              <a className="primary-button" href="#catalog">
-                Найти свою книгу <span>→</span>
-              </a>
-              <a className="secondary-button" href="#about">
-                Узнать о проекте
-              </a>
-            </div>
-
-            <div className="hero-note">
-              <span>✧</span> Читай. Чувствуй. Открывай новое.
-            </div>
-          </div>
-
-          <div className="hero-art">
-            <div className="art-circle"></div>
-            <div className="floating-note note-one">истории</div>
-            <div className="floating-note note-two">вдохновение</div>
-            <div className="big-book">
-              <div className="book-top">ТВОЯ ИСТОРИЯ</div>
-              <div className="book-star">✳</div>
-              <div className="book-title">Мир<br />между<br />строк</div>
-              <div className="book-bottom">КНИГА — ТВОЙ ПУТЕВОДИТЕЛЬ</div>
-            </div>
-            <div className="art-sparkle sparkle-one">✦</div>
-            <div className="art-sparkle sparkle-two">✧</div>
-          </div>
+          <div className="hero-content"><div className="eyebrow">✦ ПРОСТРАНСТВО ДЛЯ ЛЮБИТЕЛЕЙ ЧТЕНИЯ</div><h1>Каждая книга —<br /><span>новый путь.</span></h1><p className="hero-description">Книги помогают нам лучше понимать себя, открывать новые горизонты и находить ответы на важные вопросы. Найди историю, которая станет твоим путеводителем.</p><div className="hero-actions"><a className="primary-button" href="#quiz">Подобрать книгу <span>→</span></a><a className="secondary-button" href="#about">Узнать о проекте</a></div><div className="hero-note">✧ Читай. Чувствуй. Открывай новое.</div></div>
+          <div className="hero-art"><div className="art-circle" /><div className="floating-note note-one">истории</div><div className="floating-note note-two">вдохновение</div><div className="big-book"><div className="book-top">ТВОЯ ИСТОРИЯ</div><div className="book-star">✳</div><div className="book-title">Мир<br />между<br />строк</div><div className="book-bottom">КНИГА — ТВОЙ ПУТЕВОДИТЕЛЬ</div></div><div className="art-sparkle sparkle-one">✦</div><div className="art-sparkle sparkle-two">✧</div></div>
         </section>
-
-        <section className="benefits">
-          <div><span>✧</span><strong>Новые знания</strong><small>Открывай неизведанное</small></div>
-          <div><span>♡</span><strong>Понимание себя</strong><small>Лучше узнавай себя</small></div>
-          <div><span>⌁</span><strong>Вдохновение</strong><small>Находи новые идеи</small></div>
-        </section>
-
-        <section className="catalog-section" id="catalog">
-          <div className="section-heading">
-            <div>
-              <div className="eyebrow">ТВОЯ СЛЕДУЮЩАЯ ИСТОРИЯ</div>
-              <h2>Книжная полка</h2>
-              <p>Подборка книг, которые могут изменить твой взгляд на мир.</p>
-            </div>
-            <div className="book-count">{books.length} книг в подборке</div>
-          </div>
-
-          <div className="catalog-tools">
-            <input
-              className="search-input"
-              placeholder="⌕  Найти книгу или автора..."
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-            <span className="favorites-count">♡ Избранное: {favorites.length}</span>
-          </div>
-
-          <div className="book-grid">
-            {filteredBooks.map((book) => (
-              <article className="book-card" key={book.title}>
-                <div className={`book-cover ${book.color}`}>
-                  <span className="cover-symbol">{book.symbol}</span>
-                  <span className="cover-category">{book.category}</span>
-                  <span className="cover-name">{book.title}</span>
-                  <span className="cover-author">{book.author}</span>
-                </div>
-                <div className="book-info">
-                  <div className="book-category">{book.category}</div>
-                  <h3>{book.title}</h3>
-                  <p className="book-author">{book.author}</p>
-                  <p className="book-description">{book.description}</p>
-                  <button
-                    className={`favorite-button ${favorites.includes(book.title) ? 'selected' : ''}`}
-                    onClick={() => toggleFavorite(book.title)}
-                  >
-                    {favorites.includes(book.title) ? '♥ В избранном' : '♡ В избранное'}
-                  </button>
-                </div>
-              </article>
-            ))}
-            {filteredBooks.length === 0 && (
-              <p className="empty-message">Книги не найдены. Попробуй другой запрос.</p>
-            )}
-          </div>
-        </section>
-
-        <section className="about-section" id="about">
-          <div className="about-decoration">❝</div>
-          <div className="eyebrow">НЕ ПРОСТО ЧТЕНИЕ</div>
-          <h2>Книга может стать<br /><span>твоим путеводителем.</span></h2>
-          <p>
-            Этот проект создан, чтобы показать: книги — не просто страницы
-            с текстом. Это возможность увидеть мир глазами другого человека,
-            найти вдохновение и открыть в себе что-то новое.
-          </p>
-        </section>
-
-        <section className="feedback-section" id="feedback">
-          <div>
-            <div className="eyebrow">ДАВАЙ СОЗДАВАТЬ ПОДБОРКУ ВМЕСТЕ</div>
-            <h2>Какую книгу добавить?</h2>
-            <p>У тебя есть идея? Поделись книгой, которая заслуживает места на нашей полке.</p>
-          </div>
-          <a className="primary-button" href="mailto:">
-            Предложить книгу <span>→</span>
-          </a>
-        </section>
+        <section className="benefits"><div><span>✧</span><strong>Новые знания</strong><small>Открывай неизведанное</small></div><div><span>♡</span><strong>Понимание себя</strong><small>Лучше узнавай себя</small></div><div><span>⌁</span><strong>Вдохновение</strong><small>Находи новые идеи</small></div></section>
+        <section className="quiz-section" id="quiz"><div className="eyebrow">НАЧНИ С НЕБОЛЬШОГО ТЕСТА</div><h2>Какая книга тебе сейчас нужна?</h2><p className="quiz-intro">Ответь на пять коротких вопросов — и мы подберём направление для чтения.</p><div className="quiz-list">{quiz.map((item, index) => <div className="quiz-question" key={item.q}><h3>{index + 1}. {item.q}</h3><div className="quiz-options">{item.a.map(([label, category]) => <button key={label} className={quizAnswers[index] === category ? 'quiz-option chosen' : 'quiz-option'} onClick={() => chooseQuiz(index, category)}>{label}</button>)}</div></div>)}</div><div className="quiz-actions"><button className="primary-button quiz-submit" disabled={Object.keys(quizAnswers).length !== quiz.length} onClick={finishQuiz}>Показать мои книги →</button>{quizResult && <button className="text-button" onClick={() => { setQuizResult(''); setQuizAnswers({}) }}>Пройти заново</button>}</div>{quizResult && <p className="quiz-result">Тебе может подойти направление: <strong>{quizResult}</strong>. Подборка уже отфильтрована ниже.</p>}</section>
+        <section className="catalog-section" id="catalog"><div className="section-heading"><div><div className="eyebrow">ТВОЯ СЛЕДУЮЩАЯ ИСТОРИЯ</div><h2>Книжная полка</h2><p>Подборка книг, которые могут изменить твой взгляд на мир.</p></div><div className="book-count">{books.length} книг в подборке</div></div><div className="catalog-tools"><input className="search-input" placeholder="⌕  Найти книгу или автора..." value={search} onChange={e => setSearch(e.target.value)} /><button className={showFavorites ? 'filter-button active' : 'filter-button'} onClick={() => setShowFavorites(!showFavorites)}>♡ Избранное: {favorites.length}</button>{quizResult && <button className="filter-button" onClick={() => setQuizResult('')}>Сбросить тест ×</button>}</div><div className="book-grid">{filteredBooks.map(book => <article className="book-card" key={book.id}><div className={`book-cover ${book.color || 'cover-blue'}`}><span className="cover-symbol">✦</span><span className="cover-category">{book.category}</span><span className="cover-name">{book.title}</span><span className="cover-author">{book.author}</span></div><div className="book-info"><div className="book-category">{book.category}</div><h3>{book.title}</h3><p className="book-author">{book.author}</p><p className="book-description">{book.description}</p><button className={favorites.includes(book.id) ? 'favorite-button selected' : 'favorite-button'} onClick={() => toggleFavorite(book.id)}>{favorites.includes(book.id) ? '♥ В избранном' : '♡ В избранное'}</button></div></article>)}{filteredBooks.length === 0 && <p className="empty-message">Ничего не найдено. Измени поиск или фильтр.</p>}</div></section>
+        <section className="about-section" id="about"><div className="about-decoration">❝</div><div className="eyebrow">НЕ ПРОСТО ЧТЕНИЕ</div><h2>Книга может стать<br /><span>твоим путеводителем.</span></h2><p>Этот проект создан, чтобы показать: книги — не просто страницы с текстом. Это возможность увидеть мир глазами другого человека, найти вдохновение и открыть в себе что-то новое.</p></section>
+        <section className="feedback-section" id="feedback"><div><div className="eyebrow">ДАВАЙ СОЗДАВАТЬ ПОДБОРКУ ВМЕСТЕ</div><h2>Какую книгу добавить?</h2><p>Предложи книгу или оставь отзыв — сообщение попадёт владельцу сайта.</p></div><form className="feedback-form" onSubmit={sendFeedback}><input required placeholder="Твоё имя" value={feedback.name} onChange={e => setFeedback({ ...feedback, name: e.target.value })} /><input type="email" placeholder="Электронная почта (необязательно)" value={feedback.email} onChange={e => setFeedback({ ...feedback, email: e.target.value })} /><textarea required rows="4" placeholder="Твоё сообщение..." value={feedback.message} onChange={e => setFeedback({ ...feedback, message: e.target.value })} /><button className="primary-button" type="submit">Отправить сообщение →</button>{feedbackStatus && <p className="form-status">{feedbackStatus}</p>}</form></section>
       </main>
-
-      <footer className="footer">
-        <a className="brand" href="#home">
-          <span className="brand-icon">К</span>
-          <span>книга — твой путеводитель</span>
-        </a>
-        <span>Индивидуальный исследовательский проект · 2026</span>
-      </footer>
+      <footer className="footer"><a className="brand" href="#home"><span className="brand-icon">К</span><span>книга — твой путеводитель</span></a><span>Индивидуальный исследовательский проект · 2026</span></footer>
+      {adminOpen && <div className="modal-backdrop" onClick={() => setAdminOpen(false)}><section className="admin-modal" onClick={e => e.stopPropagation()}><button className="modal-close" onClick={() => setAdminOpen(false)}>×</button><div className="eyebrow">ТОЛЬКО ДЛЯ ВЛАДЕЛЬЦА САЙТА</div><h2>Панель администратора</h2>{!isAdmin ? <form className="admin-login" onSubmit={signIn}><p>Вход доступен только аккаунту, которому владелец выдал права администратора.</p><input type="email" required placeholder="Электронная почта администратора" value={adminEmail} onChange={e => setAdminEmail(e.target.value)} /><input type="password" required placeholder="Пароль" value={adminPassword} onChange={e => setAdminPassword(e.target.value)} /><button className="primary-button" type="submit">Войти →</button>{adminMessage && <p className="form-status">{adminMessage}</p>}</form> : <div className="admin-dashboard"><p>Вход выполнен: {session?.user?.email}</p><button className="text-button" onClick={signOut}>Выйти</button><h3>{editing ? 'Редактировать книгу' : 'Добавить книгу'}</h3><form className="admin-book-form" onSubmit={saveBook}><input required placeholder="Название" value={bookForm.title} onChange={e => setBookForm({ ...bookForm, title: e.target.value })} /><input required placeholder="Автор" value={bookForm.author} onChange={e => setBookForm({ ...bookForm, author: e.target.value })} /><input required placeholder="Категория" value={bookForm.category} onChange={e => setBookForm({ ...bookForm, category: e.target.value })} /><textarea required placeholder="Описание" rows="3" value={bookForm.description} onChange={e => setBookForm({ ...bookForm, description: e.target.value })} /><button className="primary-button" type="submit">Сохранить книгу</button><button className="text-button" type="button" onClick={() => { setEditing(null); setBookForm({ title: '', author: '', category: '', description: '' }) }}>Очистить форму</button></form><p className="form-status">{adminMessage}</p><h3>Управление каталогом ({books.length})</h3><div className="admin-book-list">{books.map(book => <div key={book.id}><span><strong>{book.title}</strong><small>{book.author}</small></span><button onClick={() => { setEditing(book.id); setBookForm({ title: book.title, author: book.author, category: book.category, description: book.description }) }}>Изменить</button><button onClick={() => deleteBook(book.id)}>Удалить</button></div>)}</div><h3>Сообщения посетителей ({messages.length})</h3><div className="admin-messages">{messages.map(message => <article key={message.id}><strong>{message.name}</strong> · {message.email || 'без почты'}<p>{message.message}</p></article>)}</div></div>}</section></div>}
     </div>
   )
 }
