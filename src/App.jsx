@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import './App.css'
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+const supabaseUrl = 'https://tvtalbmybqneagxizbsg.supabase.co'
+const supabaseAnonKey = 'sb_publishable_X5Hbs6ldVsI-yp6DYxBXvg_OBHTSQw_'
 const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null
 
 const starterBooks = [
