@@ -41,6 +41,8 @@ function App() {
   const [feedbackStatus, setFeedbackStatus] = useState('')
   const [adminOpen, setAdminOpen] = useState(false)
   const [session, setSession] = useState(null)
+  const [recoveryMode, setRecoveryMode] = useState(false)
+  const [newPassword, setNewPassword] = useState('')
   const [isAdmin, setIsAdmin] = useState(false)
   const [adminEmail, setAdminEmail] = useState('')
   const [adminPassword, setAdminPassword] = useState('')
@@ -54,7 +56,14 @@ function App() {
   useEffect(() => {
     if (!supabase) return
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession))
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      setSession(nextSession)
+      if (event === 'PASSWORD_RECOVERY') {
+        setRecoveryMode(true)
+        setAdminOpen(true)
+        setAdminMessage('Придумай новый пароль для входа в панель администратора.')
+      }
+    })
     return () => listener.subscription.unsubscribe()
   }, [])
   useEffect(() => {
@@ -95,6 +104,18 @@ function App() {
     const { error } = await supabase.from('feedback').insert({ name: feedback.name, email: feedback.email, message: feedback.message })
     setFeedbackStatus(error ? 'Не удалось отправить сообщение. Попробуй ещё раз.' : 'Спасибо! Сообщение отправлено владельцу сайта.')
     if (!error) setFeedback({ name: '', email: '', message: '' })
+  }
+  async function updatePassword(event) {
+    event.preventDefault()
+    if (newPassword.length < 8) { setAdminMessage('Пароль должен содержать не менее 8 символов.'); return }
+    const { error } = await supabase.auth.updateUser({ password: newPassword })
+    if (error) { setAdminMessage('Не удалось изменить пароль: ' + error.message); return }
+    await supabase.auth.signOut()
+    setRecoveryMode(false)
+    setNewPassword('')
+    setAdminPassword('')
+    setIsAdmin(false)
+    setAdminMessage('Пароль изменён! Теперь войди с новым паролем.')
   }
   async function signIn(event) {
     event.preventDefault()
@@ -140,7 +161,7 @@ function App() {
         <section className="feedback-section" id="feedback"><div><div className="eyebrow">ДАВАЙ СОЗДАВАТЬ ПОДБОРКУ ВМЕСТЕ</div><h2>Какую книгу добавить?</h2><p>Предложи книгу или оставь отзыв — сообщение попадёт владельцу сайта.</p></div><form className="feedback-form" onSubmit={sendFeedback}><input required placeholder="Твоё имя" value={feedback.name} onChange={e => setFeedback({ ...feedback, name: e.target.value })} /><input type="email" placeholder="Электронная почта (необязательно)" value={feedback.email} onChange={e => setFeedback({ ...feedback, email: e.target.value })} /><textarea required rows="4" placeholder="Твоё сообщение..." value={feedback.message} onChange={e => setFeedback({ ...feedback, message: e.target.value })} /><button className="primary-button" type="submit">Отправить сообщение →</button>{feedbackStatus && <p className="form-status">{feedbackStatus}</p>}</form></section>
       </main>
       <footer className="footer"><a className="brand" href="#home"><span className="brand-icon">К</span><span>книга — твой путеводитель</span></a><span>Индивидуальный исследовательский проект · 2026</span></footer>
-      {adminOpen && <div className="modal-backdrop" onClick={() => setAdminOpen(false)}><section className="admin-modal" onClick={e => e.stopPropagation()}><button className="modal-close" onClick={() => setAdminOpen(false)}>×</button><div className="eyebrow">ТОЛЬКО ДЛЯ ВЛАДЕЛЬЦА САЙТА</div><h2>Панель администратора</h2>{!isAdmin ? <form className="admin-login" onSubmit={signIn}><p>Вход доступен только аккаунту, которому владелец выдал права администратора.</p><input type="email" required placeholder="Электронная почта администратора" value={adminEmail} onChange={e => setAdminEmail(e.target.value)} /><input type="password" required placeholder="Пароль" value={adminPassword} onChange={e => setAdminPassword(e.target.value)} /><button className="primary-button" type="submit">Войти →</button>{adminMessage && <p className="form-status">{adminMessage}</p>}</form> : <div className="admin-dashboard"><p>Вход выполнен: {session?.user?.email}</p><button className="text-button" onClick={signOut}>Выйти</button><h3>{editing ? 'Редактировать книгу' : 'Добавить книгу'}</h3><form className="admin-book-form" onSubmit={saveBook}><input required placeholder="Название" value={bookForm.title} onChange={e => setBookForm({ ...bookForm, title: e.target.value })} /><input required placeholder="Автор" value={bookForm.author} onChange={e => setBookForm({ ...bookForm, author: e.target.value })} /><input required placeholder="Категория" value={bookForm.category} onChange={e => setBookForm({ ...bookForm, category: e.target.value })} /><textarea required placeholder="Описание" rows="3" value={bookForm.description} onChange={e => setBookForm({ ...bookForm, description: e.target.value })} /><button className="primary-button" type="submit">Сохранить книгу</button><button className="text-button" type="button" onClick={() => { setEditing(null); setBookForm({ title: '', author: '', category: '', description: '' }) }}>Очистить форму</button></form><p className="form-status">{adminMessage}</p><h3>Управление каталогом ({books.length})</h3><div className="admin-book-list">{books.map(book => <div key={book.id}><span><strong>{book.title}</strong><small>{book.author}</small></span><button onClick={() => { setEditing(book.id); setBookForm({ title: book.title, author: book.author, category: book.category, description: book.description }) }}>Изменить</button><button onClick={() => deleteBook(book.id)}>Удалить</button></div>)}</div><h3>Сообщения посетителей ({messages.length})</h3><div className="admin-messages">{messages.map(message => <article key={message.id}><strong>{message.name}</strong> · {message.email || 'без почты'}<p>{message.message}</p></article>)}</div></div>}</section></div>}
+      {adminOpen && <div className="modal-backdrop" onClick={() => setAdminOpen(false)}><section className="admin-modal" onClick={e => e.stopPropagation()}><button className="modal-close" onClick={() => setAdminOpen(false)}>×</button><div className="eyebrow">ТОЛЬКО ДЛЯ ВЛАДЕЛЬЦА САЙТА</div><h2>Панель администратора</h2>{recoveryMode ? <form className="admin-login" onSubmit={updatePassword}><p>Придумай новый пароль. Используй не менее 8 символов.</p><input type="password" required minLength="8" placeholder="Новый пароль" value={newPassword} onChange={e => setNewPassword(e.target.value)} /><button className="primary-button" type="submit">Сохранить новый пароль →</button>{adminMessage && <p className="form-status">{adminMessage}</p>}</form> : !isAdmin ? <form className="admin-login" onSubmit={signIn}><p>Вход доступен только аккаунту, которому владелец выдал права администратора.</p><input type="email" required placeholder="Электронная почта администратора" value={adminEmail} onChange={e => setAdminEmail(e.target.value)} /><input type="password" required placeholder="Пароль" value={adminPassword} onChange={e => setAdminPassword(e.target.value)} /><button className="primary-button" type="submit">Войти →</button>{adminMessage && <p className="form-status">{adminMessage}</p>}</form> : <div className="admin-dashboard"><p>Вход выполнен: {session?.user?.email}</p><button className="text-button" onClick={signOut}>Выйти</button><h3>{editing ? 'Редактировать книгу' : 'Добавить книгу'}</h3><form className="admin-book-form" onSubmit={saveBook}><input required placeholder="Название" value={bookForm.title} onChange={e => setBookForm({ ...bookForm, title: e.target.value })} /><input required placeholder="Автор" value={bookForm.author} onChange={e => setBookForm({ ...bookForm, author: e.target.value })} /><input required placeholder="Категория" value={bookForm.category} onChange={e => setBookForm({ ...bookForm, category: e.target.value })} /><textarea required placeholder="Описание" rows="3" value={bookForm.description} onChange={e => setBookForm({ ...bookForm, description: e.target.value })} /><button className="primary-button" type="submit">Сохранить книгу</button><button className="text-button" type="button" onClick={() => { setEditing(null); setBookForm({ title: '', author: '', category: '', description: '' }) }}>Очистить форму</button></form><p className="form-status">{adminMessage}</p><h3>Управление каталогом ({books.length})</h3><div className="admin-book-list">{books.map(book => <div key={book.id}><span><strong>{book.title}</strong><small>{book.author}</small></span><button onClick={() => { setEditing(book.id); setBookForm({ title: book.title, author: book.author, category: book.category, description: book.description }) }}>Изменить</button><button onClick={() => deleteBook(book.id)}>Удалить</button></div>)}</div><h3>Сообщения посетителей ({messages.length})</h3><div className="admin-messages">{messages.map(message => <article key={message.id}><strong>{message.name}</strong> · {message.email || 'без почты'}<p>{message.message}</p></article>)}</div></div>}</section></div>}
     </div>
   )
 }
