@@ -531,6 +531,45 @@ button, input {
   line-height: 1.9;
 }
 
+.author-card {
+  width: min(520px, 100%);
+  margin: 38px auto 0;
+  padding: 28px 24px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.author-monogram {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 17px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-dark);
+  color: #fffaf3;
+  font-family: 'Playfair Display', serif;
+  font-size: 19px;
+}
+.author-caption {
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+}
+.author-card h3 {
+  margin: 10px 0 7px;
+  font: 500 23px 'Playfair Display', serif;
+  color: var(--text);
+}
+.author-card p, .author-card span {
+  display: block;
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
 .feedback-section {
   padding: 75px 10%;
   display: flex;
