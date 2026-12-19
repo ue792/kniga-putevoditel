@@ -988,3 +988,29 @@ button, input {
 .book-cover.uploaded-cover::after {
   display: none;
 }
+
+
+/* Final fixed portrait dimensions for every catalogue cover */
+.book-cover,
+.book-cover.uploaded-cover {
+  display: block;
+  width: 210px;
+  max-width: calc(100% - 30px);
+  height: 280px;
+  aspect-ratio: 3 / 4;
+  margin: 15px auto 12px;
+  padding: 0;
+  object-fit: contain;
+  object-position: center;
+  box-sizing: border-box;
+}
+
+.book-cover:not(.uploaded-cover) {
+  display: flex;
+  padding: 18px;
+}
+
+.book-cover.uploaded-cover {
+  background: transparent;
+  border: 0;
+}
