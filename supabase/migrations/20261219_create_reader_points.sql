@@ -156,7 +156,7 @@ end;
 $$;
 
 create or replace function public.get_reader_leaderboard()
-returns table(position bigint, display_name text, avatar_url text, total_points bigint, current_streak bigint)
+returns table(rank_position bigint, display_name text, avatar_url text, total_points bigint, current_streak bigint)
 language sql
 stable
 security definer
@@ -184,7 +184,7 @@ as $
     group by user_id
   )
   select
-    row_number() over (order by balances.total_points desc, profiles.display_name asc) as position,
+    row_number() over (order by balances.total_points desc, profiles.display_name asc) as rank_position,
     profiles.display_name,
     profiles.avatar_url,
     balances.total_points,
