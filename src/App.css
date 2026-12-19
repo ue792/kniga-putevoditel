@@ -1616,3 +1616,17 @@ button, input {
   gap:0;
   transform:translateX(-2px);
 }
+
+
+/* Этап 3 — скрытое краткое содержание без спойлеров */
+.synopsis-admin-field { display:grid; gap:8px; color:var(--muted); font-size:13px; }
+.synopsis-admin-field textarea { width:100%; min-height:110px; padding:12px; border:1px solid var(--line); border-radius:5px; background:var(--bg); color:var(--text); font:inherit; resize:vertical; }
+.synopsis-admin-field small { color:var(--muted); font-size:11px; line-height:1.5; }
+.book-detail-synopsis { margin:20px 0; border:1px solid var(--line); border-radius:7px; overflow:hidden; background:color-mix(in srgb,var(--soft) 48%,transparent); }
+.synopsis-toggle { display:flex; align-items:center; justify-content:space-between; gap:16px; width:100%; padding:14px 16px; border:0; background:transparent; color:var(--text); text-align:left; cursor:pointer; }
+.synopsis-toggle span:first-child { display:grid; gap:4px; }
+.synopsis-toggle strong { font:600 17px 'Playfair Display',serif; }
+.synopsis-toggle small { color:var(--muted); font-size:11px; letter-spacing:.04em; }
+.synopsis-toggle-icon { display:grid; place-items:center; flex:0 0 30px; width:30px; height:30px; border:1px solid var(--line); border-radius:50%; color:var(--accent); font-size:21px; }
+.synopsis-content { padding:0 16px 15px; border-top:1px solid var(--line); }
+.synopsis-content p { margin:13px 0 0; color:var(--muted); line-height:1.8; white-space:pre-line; }
