@@ -8,7 +8,7 @@ const emptyProfile = {
   mascot_name: ''
 }
 
-export default function ReaderAccount({ supabase, session, isAdmin, books, onClose }) {
+export default function ReaderAccount({ supabase, session, isAdmin, books, onClose, onBookFavoriteChange, onFavoriteQuoteChange, onMascotUpdate }) {
   const [mode, setMode] = useState('login')
   const [tab, setTab] = useState('profile')
   const [email, setEmail] = useState('')
@@ -106,6 +106,7 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
     }
     const { error } = await supabase.from('reader_profiles').upsert(payload, { onConflict: 'user_id' })
     setMessage(error ? 'Не удалось сохранить профиль: ' + error.message : 'Профиль сохранён!')
+    if (!error) onMascotUpdate?.(payload.mascot_choice, payload.mascot_name)
     setSavingProfile(false)
   }
 
@@ -142,7 +143,10 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
       .update({ is_favorite: !item.is_favorite, updated_at: new Date().toISOString() })
       .eq('user_id', session.user.id).eq('book_id', item.book_id).select().single()
     if (error) setMessage('Не удалось изменить избранное: ' + error.message)
-    else setLibrary(current => current.map(row => row.book_id === item.book_id ? data : row))
+    else {
+      setLibrary(current => current.map(row => row.book_id === item.book_id ? data : row))
+      onBookFavoriteChange?.(item.book_id, data.is_favorite)
+    }
   }
 
   async function removeBook(bookId) {
@@ -156,7 +160,10 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
     const { error } = await supabase.from('reader_favorite_quotes').delete()
       .eq('user_id', session.user.id).eq('quote_id', quoteId)
     if (error) setMessage('Не удалось убрать цитату из избранного: ' + error.message)
-    else setFavoriteQuotes(current => current.filter(item => item.id !== quoteId))
+    else {
+      setFavoriteQuotes(current => current.filter(item => item.id !== quoteId))
+      onFavoriteQuoteChange?.(quoteId, false)
+    }
   }
 
   async function signOut() {
