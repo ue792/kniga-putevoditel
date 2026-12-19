@@ -278,9 +278,15 @@ function App() {
     const { data, error } = await supabase.from('authors').select('*').order('full_name', { ascending: true })
     if (error) { setAdminMessage('Автор сохранён, но список не удалось обновить: ' + error.message); return }
     setAuthors(data || [])
+    const savedAuthor = (data || []).find(author => author.full_name === authorForm.full_name.trim())
+    if (savedAuthor) {
+      await supabase.from('books').update({ author_id: savedAuthor.id }).eq('author', savedAuthor.full_name).is('author_id', null)
+      const { data: updatedBooks } = await supabase.from('books').select('*').order('created_at', { ascending: false })
+      if (updatedBooks) setBooks(updatedBooks)
+    }
     setAuthorForm({ full_name: '', birth_date: '', death_date: '', country: '', biography: '', education: '', profession: '', notable_works: '', interesting_facts: '', photo_url: '' })
     setEditingAuthor(null)
-    setAdminMessage('Автор сохранён.')
+    setAdminMessage('Автор сохранён. Книги с точно таким же именем автора автоматически связаны с его профилем.')
   }
   async function saveBook(event) {
     event.preventDefault()
