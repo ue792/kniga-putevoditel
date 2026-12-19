@@ -97,7 +97,7 @@ begin
         and created_at >= now() - interval '400 days'
     ) days
   ) streak_days
-  where visit_day = current_date - day_offset;
+  where visit_day = current_date - day_offset::integer;
 
   return query select v_balance, v_points, v_streak;
 end;
@@ -180,7 +180,7 @@ as $
   streaks as (
     select user_id, count(*)::bigint as current_streak
     from numbered_days
-    where visit_day = current_date - day_offset
+    where visit_day = current_date - day_offset::integer
     group by user_id
   )
   select
