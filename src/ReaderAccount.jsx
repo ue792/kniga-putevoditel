@@ -23,6 +23,7 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
   const [pointsLedger, setPointsLedger] = useState([])
   const [pointsBalance, setPointsBalance] = useState(0)
   const [visitStreak, setVisitStreak] = useState(0)
+  const [leaderboard, setLeaderboard] = useState([])
   const [adminPointEmail, setAdminPointEmail] = useState('')
   const [adminPointAmount, setAdminPointAmount] = useState('100')
   const [adminPointReason, setAdminPointReason] = useState('Награда активному читателю')
@@ -42,13 +43,14 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
       if (!session?.user?.id) return
       const userId = session.user.id
       await supabase.rpc('award_reader_activity', { p_action_type: 'daily_visit', p_book_id: null })
-      const [profileResult, libraryResult, historyResult, quoteResult, reviewResult, pointsResult] = await Promise.all([
+      const [profileResult, libraryResult, historyResult, quoteResult, reviewResult, pointsResult, leaderboardResult] = await Promise.all([
         supabase.from('reader_profiles').select('*').eq('user_id', userId).maybeSingle(),
         supabase.from('reader_library').select('*').eq('user_id', userId).order('updated_at', { ascending: false }),
         supabase.from('reader_quiz_history').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(30),
         supabase.from('reader_favorite_quotes').select('quote_id, created_at').eq('user_id', userId).order('created_at', { ascending: false }),
         supabase.from('book_reviews').select('id, book_id, rating, review_text, status, created_at').eq('user_id', userId).order('created_at', { ascending: false }),
-        supabase.from('reader_points_ledger').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(50)
+        supabase.from('reader_points_ledger').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(50),
+        supabase.rpc('get_reader_leaderboard')
       ])
       if (!active) return
       if (profileResult.data) setProfile({ ...emptyProfile, ...profileResult.data })
@@ -66,6 +68,7 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
       setReviews(reviewResult.data || [])
       const ledger = pointsResult.data || []
       setPointsLedger(ledger)
+      setLeaderboard(leaderboardResult.data || [])
       setPointsBalance(ledger.reduce((total, item) => total + Number(item.amount || 0), 0))
       const visitDays = [...new Set(ledger.filter(item => item.action_type === 'daily_visit').map(item => new Date(item.created_at).toLocaleDateString('en-CA')))].sort().reverse()
       let streak = 0
@@ -316,6 +319,16 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
 
         {tab === 'points' && <div className="account-library">
           <div className="reader-gamification-summary"><article><span>✦</span><strong>{pointsBalance}</strong><small>баллов</small></article><article><span>🔥</span><strong>{visitStreak}</strong><small>дней подряд</small></article></div>
+          <h3>Достижения</h3>
+          <div className="reader-achievements">
+            <article className={history.length >= 1 ? 'unlocked' : ''}><span>📖</span><strong>Первый шаг</strong><small>Пройди любой тест</small></article>
+            <article className={history.length >= 10 ? 'unlocked' : ''}><span>🧠</span><strong>Знаток историй</strong><small>Пройди 10 тестов</small></article>
+            <article className={library.filter(item => item.reading_status === 'read').length >= 5 ? 'unlocked' : ''}><span>🏅</span><strong>Книжный марафон</strong><small>Отметь 5 прочитанных книг</small></article>
+            <article className={pointsBalance >= 100 ? 'unlocked' : ''}><span>✨</span><strong>Коллекционер</strong><small>Набери 100 баллов</small></article>
+            <article className={visitStreak >= 7 ? 'unlocked' : ''}><span>🔥</span><strong>Неделя в библиотеке</strong><small>Заходи 7 дней подряд</small></article>
+          </div>
+          <h3>Рейтинг читателей</h3>
+          {leaderboard.length ? <div className="reader-leaderboard">{leaderboard.map(item => <article key={item.position}><strong>#{item.position}</strong><span>{item.avatar_url ? <img src={item.avatar_url} alt="" /> : '📚'}</span><div><b>{item.display_name}</b><small>🔥 {item.current_streak} · {item.total_points} баллов</small></div></article>)}</div> : <p className="account-empty">Рейтинг появится, когда читатели начнут зарабатывать баллы.</p>}
           <h3>Как получить баллы</h3>
           <p className="account-lead">+10 — за тест подбора книги (один раз в день). +5 — за тест по каждой книге (один раз в день на книгу). +2 — за ежедневное посещение.</p>
           <h3>История баллов</h3>
