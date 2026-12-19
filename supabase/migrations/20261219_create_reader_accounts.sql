@@ -115,3 +115,40 @@ grant select, insert, update, delete on public.reader_profiles to authenticated;
 grant select, insert, update, delete on public.reader_library to authenticated;
 grant select, insert, delete on public.reader_quiz_history to authenticated;
 grant select, insert, delete on public.reader_favorite_quotes to authenticated;
+
+-- Отдельное хранилище аватаров: публично читаются только сами изображения,
+-- записывать и менять файлы пользователь может только в своей папке.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('reader-avatars', 'reader-avatars', true, 5242880, array['image/png', 'image/jpeg', 'image/webp'])
+on conflict (id) do update set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Readers upload their own avatars" on storage.objects;
+create policy "Readers upload their own avatars"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'reader-avatars'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+drop policy if exists "Readers update their own avatars" on storage.objects;
+create policy "Readers update their own avatars"
+  on storage.objects for update to authenticated
+  using (
+    bucket_id = 'reader-avatars'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  )
+  with check (
+    bucket_id = 'reader-avatars'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+drop policy if exists "Readers delete their own avatars" on storage.objects;
+create policy "Readers delete their own avatars"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'reader-avatars'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
