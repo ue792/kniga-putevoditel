@@ -1225,3 +1225,144 @@ button, input {
     display: none;
   }
 }
+
+
+/* Theme-aware illustrated guardian layout */
+.hero-section {
+  grid-template-columns: minmax(210px, .82fr) minmax(320px, 1.15fr) minmax(230px, .85fr);
+  gap: 22px;
+  min-height: 610px;
+  padding: 58px 5%;
+}
+
+.hero-guardian {
+  width: 100%;
+  aspect-ratio: 1.6 / 1;
+  align-self: center;
+  background-image: url('/images/guardians-sprite.webp');
+  background-size: 200% 100%;
+  background-position: left center;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 18px 22px rgba(32, 20, 12, .18));
+}
+
+.site.dark .hero-guardian {
+  background-position: right center;
+}
+
+.hero-content h1 {
+  font-size: clamp(40px, 4.2vw, 62px);
+}
+
+.hero-content {
+  min-width: 0;
+}
+
+.hero-art {
+  min-width: 0;
+}
+
+.art-circle {
+  width: 290px;
+  height: 290px;
+}
+
+@media (max-width: 1050px) {
+  .hero-section {
+    grid-template-columns: minmax(180px, .8fr) minmax(280px, 1.2fr) minmax(190px, .8fr);
+    gap: 14px;
+    padding-left: 3%;
+    padding-right: 3%;
+  }
+
+  .hero-content h1 {
+    font-size: clamp(36px, 4vw, 52px);
+  }
+
+  .hero-art {
+    transform: scale(.88);
+    transform-origin: center;
+  }
+}
+
+@media (max-width: 850px) {
+  .hero-section {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    min-height: auto;
+    gap: 10px 20px;
+    padding: 55px 7% 45px;
+  }
+
+  .hero-content {
+    grid-column: 1 / -1;
+    text-align: center;
+  }
+
+  .hero-description {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .hero-actions {
+    justify-content: center;
+  }
+
+  .hero-note {
+    margin-top: 24px;
+  }
+
+  .hero-guardian {
+    grid-column: 1;
+    grid-row: 2;
+    max-width: 330px;
+    justify-self: center;
+  }
+
+  .hero-art {
+    grid-column: 2;
+    grid-row: 2;
+    width: 100%;
+    min-height: 300px;
+    transform: none;
+  }
+
+  .art-circle {
+    width: 230px;
+    height: 230px;
+  }
+
+  .big-book {
+    transform: rotate(-5deg) scale(.82);
+  }
+}
+
+@media (max-width: 550px) {
+  .hero-section {
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding: 42px 7% 35px;
+  }
+
+  .hero-content {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .hero-content h1 {
+    font-size: clamp(38px, 10vw, 48px);
+  }
+
+  .hero-guardian {
+    grid-column: 1;
+    grid-row: 2;
+    width: min(100%, 320px);
+    margin: 18px auto 0;
+  }
+
+  .hero-art {
+    grid-column: 1;
+    grid-row: 3;
+    min-height: 320px;
+    margin-top: -5px;
+  }
+}
