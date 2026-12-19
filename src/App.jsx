@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import './App.css'
 
@@ -31,6 +31,18 @@ const quiz = [
 
 function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem('kp-theme') || 'light')
+  const [showQuiz, setShowQuiz] = useState(false)
+  const [selectedGenres, setSelectedGenres] = useState([])
+  const [mascotChoice, setMascotChoice] = useState(() => localStorage.getItem('kp-mascot-choice') || 'auto')
+  const [mascotName, setMascotName] = useState(() => localStorage.getItem('kp-mascot-name') || '')
+  const [shelfPosition, setShelfPosition] = useState(() => { try { return JSON.parse(localStorage.getItem('kp-shelf-position') || 'null') } catch { return null } })
+  const [shelfMinimized, setShelfMinimized] = useState(false)
+  const [shelfVisible, setShelfVisible] = useState(false)
+  const [mascotMessage, setMascotMessage] = useState('')
+  const [cabinetOpen, setCabinetOpen] = useState(false)
+  const [mascotSettingsOpen, setMascotSettingsOpen] = useState(false)
+  const [draggingShelf, setDraggingShelf] = useState(false)
+  const dragOffset = useRef({ x: 0, y: 0 })
   const [search, setSearch] = useState('')
   const [favorites, setFavorites] = useState(() => JSON.parse(localStorage.getItem('kp-favorites') || '[]'))
   const [showFavorites, setShowFavorites] = useState(false)
@@ -56,6 +68,15 @@ function App() {
   const [messages, setMessages] = useState([])
 
   useEffect(() => { localStorage.setItem('kp-theme', theme) }, [theme])
+  useEffect(() => { localStorage.setItem('kp-mascot-choice', mascotChoice) }, [mascotChoice])
+  useEffect(() => { localStorage.setItem('kp-mascot-name', mascotName) }, [mascotName])
+  useEffect(() => { if (shelfPosition) localStorage.setItem('kp-shelf-position', JSON.stringify(shelfPosition)) }, [shelfPosition])
+  useEffect(() => {
+    const update = () => setShelfVisible(window.scrollY > 420)
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    return () => window.removeEventListener('scroll', update)
+  }, [])
   useEffect(() => { localStorage.setItem('kp-favorites', JSON.stringify(favorites)) }, [favorites])
   useEffect(() => {
     if (!supabase) return
@@ -90,10 +111,32 @@ function App() {
     if (supabase && isAdmin) supabase.from('feedback').select('*').order('created_at', { ascending: false }).then(({ data }) => setMessages(data || []))
   }, [isAdmin])
 
+  const availableGenres = useMemo(() => [...new Set(books.map(book => book.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru')), [books])
   const filteredBooks = useMemo(() => books.filter(book => {
     const matchesSearch = `${book.title} ${book.author} ${book.category}`.toLowerCase().includes(search.toLowerCase())
-    return matchesSearch && (!showFavorites || favorites.includes(book.id)) && (!quizResult || book.category === quizResult)
-  }), [books, search, showFavorites, favorites, quizResult])
+    const matchesGenre = selectedGenres.length === 0 || selectedGenres.includes(book.category)
+    return matchesSearch && matchesGenre && (!showFavorites || favorites.includes(book.id)) && (!quizResult || book.category === quizResult)
+  }), [books, search, selectedGenres, showFavorites, favorites, quizResult])
+  const activeMascot = mascotChoice === 'auto' ? (theme === 'light' ? 'raven' : 'snake') : mascotChoice
+  const mascotImage = activeMascot === 'raven' ? '/images/raven-guardian.webp' : '/images/snake-guardian.webp'
+  const mascotDefaultName = activeMascot === 'raven' ? 'Ворон' : 'Змея'
+  const mascotPhrases = activeMascot === 'raven'
+    ? ['Каждая хорошая история начинается с любопытства.', 'Могу подсказать тебе следующую книгу. Кар-р!', 'Не торопись: иногда нужная история сама находит читателя.', 'Здесь столько историй — глаза разбегаются!']
+    : ['У каждой книги есть своя тайна.', 'Позволь мне помочь найти историю под твоё настроение.', 'Самые интересные ответы иногда скрыты между строк.', 'Выбирай сердцем, а я помогу разобраться.']
+  function speakToMascot() { setMascotMessage(mascotPhrases[Math.floor(Math.random() * mascotPhrases.length)]) }
+  function toggleGenre(genre) { setSelectedGenres(current => current.includes(genre) ? current.filter(item => item !== genre) : [...current, genre]) }
+  function handleShelfPointerDown(event) {
+    if (event.button !== 0) return
+    const rect = event.currentTarget.closest('.mascot-shelf').getBoundingClientRect()
+    dragOffset.current = { x: event.clientX - rect.left, y: event.clientY - rect.top }
+    event.currentTarget.setPointerCapture(event.pointerId)
+    setDraggingShelf(true)
+  }
+  function handleShelfPointerMove(event) {
+    if (!draggingShelf) return
+    setShelfPosition({ x: Math.max(8, Math.min(window.innerWidth - 180, event.clientX - dragOffset.current.x)), y: Math.max(8, Math.min(window.innerHeight - 170, event.clientY - dragOffset.current.y)) })
+  }
+  function handleShelfPointerUp() { setDraggingShelf(false) }
 
   function toggleFavorite(id) { setFavorites(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]) }
   function chooseQuiz(index, category) { setQuizAnswers(current => ({ ...current, [index]: category })) }
@@ -207,11 +250,27 @@ function App() {
           <div className="hero-art"><div className="art-circle" /><div className="floating-note note-one">истории</div><div className="floating-note note-two">вдохновение</div><div className="big-book"><div className="book-top">ТВОЯ ИСТОРИЯ</div><div className="book-star">✳</div><div className="book-title">Мир<br />между<br />строк</div><div className="book-bottom">КНИГА — ТВОЙ ПУТЕВОДИТЕЛЬ</div></div><div className="art-sparkle sparkle-one">✦</div><div className="art-sparkle sparkle-two">✧</div></div>
         </section>
         <section className="benefits"><div><span>✧</span><strong>Новые знания</strong><small>Открывай неизведанное</small></div><div><span>♡</span><strong>Понимание себя</strong><small>Лучше узнавай себя</small></div><div><span>⌁</span><strong>Вдохновение</strong><small>Находи новые идеи</small></div></section>
-        <section className="quiz-section" id="quiz"><div className="eyebrow">НАЧНИ С НЕБОЛЬШОГО ТЕСТА</div><h2>Какая книга тебе сейчас нужна?</h2><p className="quiz-intro">Ответь на пять коротких вопросов — и мы подберём направление для чтения.</p><div className="quiz-list">{quiz.map((item, index) => <div className="quiz-question" key={item.q}><h3>{index + 1}. {item.q}</h3><div className="quiz-options">{item.a.map(([label, category]) => <button key={label} className={quizAnswers[index] === category ? 'quiz-option chosen' : 'quiz-option'} onClick={() => chooseQuiz(index, category)}>{label}</button>)}</div></div>)}</div><div className="quiz-actions"><button className="primary-button quiz-submit" disabled={Object.keys(quizAnswers).length !== quiz.length} onClick={finishQuiz}>Показать мои книги →</button>{quizResult && <button className="text-button" onClick={() => { setQuizResult(''); setQuizAnswers({}) }}>Пройти заново</button>}</div>{quizResult && <p className="quiz-result">Тебе может подойти направление: <strong>{quizResult}</strong>. Подборка уже отфильтрована ниже.</p>}</section>
-        <section className="catalog-section" id="catalog"><div className="section-heading"><div><div className="eyebrow">ТВОЯ СЛЕДУЮЩАЯ ИСТОРИЯ</div><h2>Книжная полка</h2><p>Подборка книг, которые могут изменить твой взгляд на мир.</p></div><div className="book-count">{books.length} книг в подборке</div></div><div className="catalog-tools"><input className="search-input" placeholder="⌕  Найти книгу или автора..." value={search} onChange={e => setSearch(e.target.value)} /><button className={showFavorites ? 'filter-button active' : 'filter-button'} onClick={() => setShowFavorites(!showFavorites)}>♡ Избранное: {favorites.length}</button>{quizResult && <button className="filter-button" onClick={() => setQuizResult('')}>Сбросить тест ×</button>}</div><div className="book-grid">{filteredBooks.map(book => <article className="book-card" key={book.id} role="button" tabIndex={0} onClick={() => setSelectedBook(book)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelectedBook(book) } }}>{book.cover_url ? <img className="book-cover uploaded-cover" src={book.cover_url} alt={'Обложка книги «' + book.title + '»'} /> : <div className={`book-cover ${book.color || 'cover-blue'}`}><span className="cover-symbol">✦</span><span className="cover-category">{book.category}</span><span className="cover-name">{book.title}</span><span className="cover-author">{book.author}</span></div>}<div className="book-info"><div className="book-category">{book.category}</div><h3>{book.title}</h3><p className="book-author">{book.author}</p><button className={favorites.includes(book.id) ? 'favorite-button selected' : 'favorite-button'} onClick={e => { e.stopPropagation(); toggleFavorite(book.id) }}>{favorites.includes(book.id) ? '♥ В избранном' : '♡ В избранное'}</button></div></article>)}{filteredBooks.length === 0 && <p className="empty-message">Ничего не найдено. Измени поиск или фильтр.</p>}</div></section>
+        <section className="quiz-section" id="quiz"><div className="eyebrow">НАЧНИ С НЕБОЛЬШОГО ТЕСТА</div><button className="quiz-toggle" onClick={() => setShowQuiz(value => !value)} aria-expanded={showQuiz}><span><h2>Какая книга тебе сейчас нужна?</h2><p className="quiz-intro">Ответь на пять коротких вопросов — и мы подберём направление для чтения.</p></span><span className="quiz-toggle-mark">{showQuiz ? "−" : "+"}</span></button>{showQuiz && <><div className="quiz-list">{quiz.map((item, index) => <div className="quiz-question" key={item.q}><h3>{index + 1}. {item.q}</h3><div className="quiz-options">{item.a.map(([label, category]) => <button key={label} className={quizAnswers[index] === category ? 'quiz-option chosen' : 'quiz-option'} onClick={() => chooseQuiz(index, category)}>{label}</button>)}</div></div>)}</div><div className="quiz-actions"><button className="primary-button quiz-submit" disabled={Object.keys(quizAnswers).length !== quiz.length} onClick={finishQuiz}>Показать мои книги →</button>{quizResult && <button className="text-button" onClick={() => { setQuizResult(''); setQuizAnswers({}) }}>Пройти заново</button>}</div>{quizResult && <p className="quiz-result">Тебе может подойти направление: <strong>{quizResult}</strong>. Подборка уже отфильтрована ниже.</p>}</>}</section>
+        <section className="catalog-section" id="catalog"><div className="section-heading"><div><div className="eyebrow">ТВОЯ СЛЕДУЮЩАЯ ИСТОРИЯ</div><h2>Книжная полка</h2><p>Подборка книг, которые могут изменить твой взгляд на мир.</p></div><div className="book-count">{books.length} книг в подборке</div></div><div className="catalog-tools"><input className="search-input" placeholder="⌕  Найти книгу или автора..." value={search} onChange={e => setSearch(e.target.value)} /><button className={showFavorites ? 'filter-button active' : 'filter-button'} onClick={() => setShowFavorites(!showFavorites)}>♡ Избранное: {favorites.length}</button>{quizResult && <button className="filter-button" onClick={() => setQuizResult('')}>Сбросить тест ×</button>}</div><div className="genre-filters" aria-label="Фильтр по жанрам"><button className={selectedGenres.length === 0 ? "genre-chip active" : "genre-chip"} onClick={() => setSelectedGenres([])}>Все жанры</button>{availableGenres.map(genre => <button key={genre} className={selectedGenres.includes(genre) ? "genre-chip active" : "genre-chip"} onClick={() => toggleGenre(genre)}>{genre}</button>)}</div><div className="book-grid">{filteredBooks.map(book => <article className="book-card" key={book.id} role="button" tabIndex={0} onClick={() => setSelectedBook(book)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelectedBook(book) } }}>{book.cover_url ? <img className="book-cover uploaded-cover" src={book.cover_url} alt={'Обложка книги «' + book.title + '»'} /> : <div className={`book-cover ${book.color || 'cover-blue'}`}><span className="cover-symbol">✦</span><span className="cover-category">{book.category}</span><span className="cover-name">{book.title}</span><span className="cover-author">{book.author}</span></div>}<div className="book-info"><div className="book-category">{book.category}</div><h3>{book.title}</h3><p className="book-author">{book.author}</p><button className={favorites.includes(book.id) ? 'favorite-button selected' : 'favorite-button'} onClick={e => { e.stopPropagation(); toggleFavorite(book.id) }}>{favorites.includes(book.id) ? '♥ В избранном' : '♡ В избранное'}</button></div></article>)}{filteredBooks.length === 0 && <p className="empty-message">Ничего не найдено. Измени поиск или фильтр.</p>}</div></section>
         <section className="about-section" id="about"><div className="about-decoration">❝</div><div className="eyebrow">НЕ ПРОСТО ЧТЕНИЕ</div><h2>Книга может стать<br /><span>твоим путеводителем.</span></h2><p>Этот проект создан, чтобы показать: книги — не просто страницы с текстом. Это возможность увидеть мир глазами другого человека, найти вдохновение и открыть в себе что-то новое.</p><div className="author-card"><div className="author-monogram">МЗ</div><div className="author-caption">ВЛАДЕЛЕЦ САЙТА</div><h3>Захарова Маргарита Максимовна</h3><p>Омский филиал РАНХиГС · группа ЭО-261</p><span>Индивидуальный исследовательский проект · 2026</span></div><div className="author-card"><div className="author-monogram">АС</div><div className="author-caption">ОТДЕЛЬНАЯ БЛАГОДАРНОСТЬ</div><h3>Симоновой Анне Сергеевне</h3><p>За креативный вклад в развитие проекта.</p></div></section>
         <section className="feedback-section" id="feedback"><div><div className="eyebrow">ДАВАЙ СОЗДАВАТЬ ПОДБОРКУ ВМЕСТЕ</div><h2>Какую книгу добавить?</h2><p>Предложи книгу или оставь отзыв — сообщение попадёт владельцу сайта.</p></div><form className="feedback-form" onSubmit={sendFeedback}><input required placeholder="Твоё имя" value={feedback.name} onChange={e => setFeedback({ ...feedback, name: e.target.value })} /><input type="email" placeholder="Электронная почта (необязательно)" value={feedback.email} onChange={e => setFeedback({ ...feedback, email: e.target.value })} /><textarea required rows="4" placeholder="Твоё сообщение..." value={feedback.message} onChange={e => setFeedback({ ...feedback, message: e.target.value })} /><button className="primary-button" type="submit">Отправить сообщение →</button>{feedbackStatus && <p className="form-status">{feedbackStatus}</p>}</form></section>
       </main>
+      {shelfVisible && !cabinetOpen && <aside className={`mascot-shelf-wrap ${shelfMinimized ? 'minimized' : ''}`} style={shelfPosition ? { left: shelfPosition.x, top: shelfPosition.y, right: 'auto', bottom: 'auto' } : undefined}>
+        <div className="mascot-shelf">
+          <div className="mascot-shelf-handle" onPointerDown={handleShelfPointerDown} onPointerMove={handleShelfPointerMove} onPointerUp={handleShelfPointerUp} onPointerCancel={handleShelfPointerUp} title="Перетащи полочку">⠿ ПЕРЕМЕСТИТЬ</div>
+          <div className="mascot-shelf-actions"><button onClick={() => setMascotSettingsOpen(value => !value)} aria-label="Настройки">⚙</button><button onClick={() => setShelfMinimized(true)} aria-label="Свернуть">−</button></div>
+          {!shelfMinimized && <><button className="mascot-shelf-character" onClick={speakToMascot} onDoubleClick={() => { setCabinetOpen(true); setMascotMessage('') }} aria-label="Нажми для фразы, дважды — для кабинета"><img src={mascotImage} alt={mascotDefaultName}/><span>{mascotName.trim() || mascotDefaultName}</span></button><div className="mascot-shelf-books"><i/><i/><i/><i/></div><div className="mascot-shelf-plank"/></>}
+          {mascotMessage && !shelfMinimized && <div className="mascot-speech">{mascotMessage}</div>}
+          {mascotSettingsOpen && <div className="mascot-settings"><strong>Твой хранитель</strong><select value={mascotChoice} onChange={e => setMascotChoice(e.target.value)}><option value="auto">По теме сайта</option><option value="raven">Ворон</option><option value="snake">Змея</option></select><input value={mascotName} onChange={e => setMascotName(e.target.value)} placeholder="Имя хранителя"/><button onClick={() => setMascotSettingsOpen(false)}>Готово</button></div>}
+        </div>
+      </aside>}
+      {shelfVisible && shelfMinimized && !cabinetOpen && <button className="mascot-shelf-restore" onClick={() => setShelfMinimized(false)}>✦ Вернуть хранителя</button>}
+      {cabinetOpen && <div className="guardian-cabinet-backdrop" onClick={() => setCabinetOpen(false)}><section className="guardian-cabinet" role="dialog" aria-modal="true" aria-label="Кабинет хранителя" onClick={e => e.stopPropagation()}>
+        <button className="guardian-cabinet-close" onClick={() => setCabinetOpen(false)}>×</button><div className="guardian-cabinet-eyebrow">ЛИЧНОЕ ПРОСТРАНСТВО ХРАНИТЕЛЯ</div><h2>Кабинет {mascotName.trim() || mascotDefaultName}</h2>
+        <div className="guardian-cabinet-scene"><div className="cabinet-book-stack"><span/><span/><span/></div><img src={mascotImage} alt={mascotDefaultName}/><div className="cabinet-desk"><span>✒</span><span>✧</span><span>📖</span></div></div>
+        <div className="guardian-cabinet-intro"><h3>{activeMascot === 'raven' ? 'Рад тебя видеть!' : 'Добро пожаловать.'}</h3><p>{activeMascot === 'raven' ? 'Здесь мы будем искать самые любопытные истории и обсуждать прочитанное.' : 'Устраивайся поудобнее. Здесь можно будет искать книги и разгадывать их тайны.'}</p><p className="cabinet-coming-soon">Скоро здесь появится личное общение с ИИ-хранителем и умные книжные рекомендации.</p></div>
+        <div className="guardian-cabinet-chat"><input disabled placeholder="Здесь скоро можно будет написать хранителю…"/><button disabled>Отправить</button></div>
+      </section></div>}
       {selectedBook && <div className="book-detail-backdrop" onClick={() => setSelectedBook(null)}>
         <section className="book-detail-modal" role="dialog" aria-modal="true" aria-label={"Книга «" + selectedBook.title + "»"} onClick={e => e.stopPropagation()}>
           <button className="book-detail-close" onClick={() => setSelectedBook(null)} aria-label="Закрыть">×</button>
