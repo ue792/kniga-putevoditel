@@ -22,11 +22,48 @@ const starterBooks = [
 ]
 
 const quiz = [
-  { q: 'Что тебе сейчас ближе всего?', a: [['Хочу вдохновения и перемен', 'Мотивация'], ['Хочу лучше понять людей', 'Эмпатия'], ['Хочу разобраться в сложных вопросах', 'Мышление'], ['Хочу отвлечься и отправиться в приключение', 'Фантастика']] },
-  { q: 'Какую историю ты скорее выберешь?', a: [['О преодолении себя', 'Саморазвитие'], ['О дружбе и чувствах', 'Отношения'], ['С загадками и неожиданностями', 'Фантастика'], ['О жизни и человеческом выборе', 'Эмпатия']] },
-  { q: 'Какого эффекта ждёшь от чтения?', a: [['Нового плана действий', 'Мотивация'], ['Эмоций и сопереживания', 'Эмпатия'], ['Пищи для размышлений', 'Мышление'], ['Новых миров', 'Фантастика']] },
-  { q: 'Какой вечер с книгой тебе нравится?', a: [['Спокойный и уютный', 'Отношения'], ['С ярким сюжетом', 'Фантастика'], ['С полезными идеями', 'Саморазвитие'], ['С глубокими вопросами', 'Мышление']] },
-  { q: 'Что хочется унести с последней страницы?', a: [['Смелость действовать', 'Мотивация'], ['Тепло и понимание', 'Эмпатия'], ['Новую идею', 'Мышление'], ['Желание исследовать мир', 'Фантастика']] },
+  { q: 'Что тебе сейчас хочется получить от книги?', a: [
+    ['Идеи для проекта, карьеры или своего дела', ['Бизнес и маркетинг', 'Саморазвитие и мотивация']],
+    ['Лучше понять себя и других людей', ['Психология и эмпатия', 'Классика и философия']],
+    ['Разобраться, как устроен мир', ['История и научпоп', 'Классика и философия']],
+    ['Пережить захватывающую историю', ['Фантастика и фэнтези', 'Современная проза']]
+  ]},
+  { q: 'Какой сюжет скорее заставит тебя открыть книгу?', a: [
+    ['Сильные чувства, отношения и сложный выбор', ['Романтика', 'Классика и философия']],
+    ['Тайна, расследование и неожиданные повороты', ['Детективы и триллеры', 'Современная проза']],
+    ['Необычный мир, магия или космос', ['Фантастика и фэнтези']],
+    ['Реальная жизнь и узнаваемые герои', ['Современная проза', 'Психология и эмпатия']]
+  ]},
+  { q: 'Какой результат чтения был бы особенно ценен?', a: [
+    ['Понять, как продвигать идеи и находить аудиторию', ['Бизнес и маркетинг']],
+    ['Найти силы изменить привычки и двигаться вперёд', ['Саморазвитие и мотивация']],
+    ['Посмотреть на людей и отношения глубже', ['Психология и эмпатия', 'Романтика']],
+    ['Узнать новые факты и расширить кругозор', ['История и научпоп', 'Классика и философия']]
+  ]},
+  { q: 'Какой темп повествования тебе ближе?', a: [
+    ['Медленный, атмосферный, с глубокими мыслями', ['Классика и философия', 'Современная проза']],
+    ['Динамичный, чтобы хотелось читать дальше', ['Детективы и триллеры', 'Фантастика и фэнтези']],
+    ['Эмоциональный, с яркими отношениями', ['Романтика', 'Современная проза']],
+    ['Практичный: меньше сюжета, больше полезных идей', ['Бизнес и маркетинг', 'Саморазвитие и мотивация']]
+  ]},
+  { q: 'Какая тема тебе интереснее всего?', a: [
+    ['Бренды, реклама, продажи и поведение покупателей', ['Бизнес и маркетинг']],
+    ['Мозг, эмоции, характер и общение', ['Психология и эмпатия']],
+    ['История, общество, наука и открытия', ['История и научпоп']],
+    ['Смысл жизни, мораль и сложные решения', ['Классика и философия']]
+  ]},
+  { q: 'Какую полку ты бы изучила первой?', a: [
+    ['Современные хиты и книги, о которых говорят в BookTok', ['Романтика', 'Фантастика и фэнтези', 'Современная проза']],
+    ['Большие романы и проверенная временем классика', ['Классика и философия', 'Романтика']],
+    ['Мрачные загадки, психологические триллеры', ['Детективы и триллеры', 'Психология и эмпатия']],
+    ['Нон-фикшн о деньгах, истории и технологиях', ['Бизнес и маркетинг', 'История и научпоп']]
+  ]},
+  { q: 'Что чаще всего заставляет тебя выбрать книгу?', a: [
+    ['Хочу развить дело, навык или карьеру', ['Бизнес и маркетинг', 'Саморазвитие и мотивация']],
+    ['Хочу почувствовать сильные эмоции', ['Романтика', 'Современная проза']],
+    ['Хочу разгадать загадку или испытать напряжение', ['Детективы и триллеры']],
+    ['Хочу отправиться туда, где невозможное становится возможным', ['Фантастика и фэнтези']]
+  ]}
 ]
 
 function App() {
@@ -50,6 +87,7 @@ function App() {
   const [selectedBook, setSelectedBook] = useState(null)
   const [quizAnswers, setQuizAnswers] = useState({})
   const [quizResult, setQuizResult] = useState('')
+  const [quizCategories, setQuizCategories] = useState([])
   const [feedback, setFeedback] = useState({ name: '', email: '', message: '' })
   const [feedbackStatus, setFeedbackStatus] = useState('')
   const [adminOpen, setAdminOpen] = useState(false)
@@ -115,7 +153,7 @@ function App() {
   const filteredBooks = useMemo(() => books.filter(book => {
     const matchesSearch = `${book.title} ${book.author} ${book.category}`.toLowerCase().includes(search.toLowerCase())
     const matchesGenre = selectedGenres.length === 0 || selectedGenres.includes(book.category)
-    return matchesSearch && matchesGenre && (!showFavorites || favorites.includes(book.id)) && (!quizResult || book.category === quizResult)
+    return matchesSearch && matchesGenre && (!showFavorites || favorites.includes(book.id)) && (!quizResult || quizCategories.includes(book.category))
   }), [books, search, selectedGenres, showFavorites, favorites, quizResult])
   const activeMascot = mascotChoice === 'auto' ? (theme === 'light' ? 'raven' : 'snake') : mascotChoice
   const mascotImage = activeMascot === 'raven' ? '/images/raven-guardian.webp' : '/images/snake-guardian.webp'
@@ -165,11 +203,19 @@ function App() {
   function handleShelfPointerUp() { setDraggingShelf(false) }
 
   function toggleFavorite(id) { setFavorites(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]) }
-  function chooseQuiz(index, category) { setQuizAnswers(current => ({ ...current, [index]: category })) }
+  function chooseQuiz(index, categories) { setQuizAnswers(current => ({ ...current, [index]: categories })) }
   function finishQuiz() {
-    const counts = Object.values(quizAnswers).reduce((acc, item) => ({ ...acc, [item]: (acc[item] || 0) + 1 }), {})
-    const winner = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0]
-    if (winner) { setQuizResult(winner); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' }) }
+    const scores = {}
+    Object.values(quizAnswers).forEach(categories => {
+      categories.forEach(category => { scores[category] = (scores[category] || 0) + 1 })
+    })
+    const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1])
+    if (!ranked.length) return
+    const bestScore = ranked[0][1]
+    const matches = ranked.filter(([, score]) => score >= bestScore * 0.65).slice(0, 3).map(([category]) => category)
+    setQuizCategories(matches)
+    setQuizResult(matches[0] || '')
+    document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })
   }
   async function sendFeedback(event) {
     event.preventDefault()
@@ -276,7 +322,7 @@ function App() {
           <div className="hero-art"><div className="art-circle" /><div className="floating-note note-one">истории</div><div className="floating-note note-two">вдохновение</div><div className="big-book"><div className="book-top">ТВОЯ ИСТОРИЯ</div><div className="book-star">✳</div><div className="book-title">Мир<br />между<br />строк</div><div className="book-bottom">КНИГА — ТВОЙ ПУТЕВОДИТЕЛЬ</div></div><div className="art-sparkle sparkle-one">✦</div><div className="art-sparkle sparkle-two">✧</div></div>
         </section>
         <section className="benefits"><div><span>✧</span><strong>Новые знания</strong><small>Открывай неизведанное</small></div><div><span>♡</span><strong>Понимание себя</strong><small>Лучше узнавай себя</small></div><div><span>⌁</span><strong>Вдохновение</strong><small>Находи новые идеи</small></div></section>
-        <section className="quiz-section" id="quiz"><div className="eyebrow">НАЧНИ С НЕБОЛЬШОГО ТЕСТА</div><button className="quiz-toggle" onClick={() => setShowQuiz(value => !value)} aria-expanded={showQuiz}><span><h2>Какая книга тебе сейчас нужна?</h2><p className="quiz-intro">Ответь на пять коротких вопросов — и мы подберём направление для чтения.</p></span><span className="quiz-toggle-mark">{showQuiz ? "−" : "+"}</span></button>{showQuiz && <><div className="quiz-list">{quiz.map((item, index) => <div className="quiz-question" key={item.q}><h3>{index + 1}. {item.q}</h3><div className="quiz-options">{item.a.map(([label, category]) => <button key={label} className={quizAnswers[index] === category ? 'quiz-option chosen' : 'quiz-option'} onClick={() => chooseQuiz(index, category)}>{label}</button>)}</div></div>)}</div><div className="quiz-actions"><button className="primary-button quiz-submit" disabled={Object.keys(quizAnswers).length !== quiz.length} onClick={finishQuiz}>Показать мои книги →</button>{quizResult && <button className="text-button" onClick={() => { setQuizResult(''); setQuizAnswers({}) }}>Пройти заново</button>}</div>{quizResult && <p className="quiz-result">Тебе может подойти направление: <strong>{quizResult}</strong>. Подборка уже отфильтрована ниже.</p>}</>}</section>
+        <section className="quiz-section" id="quiz"><div className="eyebrow">НАЧНИ С НЕБОЛЬШОГО ТЕСТА</div><button className="quiz-toggle" onClick={() => setShowQuiz(value => !value)} aria-expanded={showQuiz}><span><h2>Какая книга тебе сейчас нужна?</h2><p className="quiz-intro">Ответь на пять коротких вопросов — и мы подберём направление для чтения.</p></span><span className="quiz-toggle-mark">{showQuiz ? "−" : "+"}</span></button>{showQuiz && <><div className="quiz-list">{quiz.map((item, index) => <div className="quiz-question" key={item.q}><h3>{index + 1}. {item.q}</h3><div className="quiz-options">{item.a.map(([label, category]) => <button key={label} className={quizAnswers[index] === category ? 'quiz-option chosen' : 'quiz-option'} onClick={() => chooseQuiz(index, category)}>{label}</button>)}</div></div>)}</div><div className="quiz-actions"><button className="primary-button quiz-submit" disabled={Object.keys(quizAnswers).length !== quiz.length} onClick={finishQuiz}>Показать мои книги →</button>{quizResult && <button className="text-button" onClick={() => { setQuizResult(''); setQuizCategories([]); setQuizAnswers({}) }}>Пройти заново</button>}</div>{quizResult && <p className="quiz-result">Тебе могут подойти направления: <strong>{quizCategories.join(', ')}</strong>. Мы подобрали книги по совокупности твоих ответов.</p>}</>}</section>
         <section className="catalog-section" id="catalog"><div className="section-heading"><div><div className="eyebrow">ТВОЯ СЛЕДУЮЩАЯ ИСТОРИЯ</div><h2>Книжная полка</h2><p>Подборка книг, которые могут изменить твой взгляд на мир.</p></div><div className="book-count">{books.length} книг в подборке</div></div><div className="catalog-tools"><input className="search-input" placeholder="⌕  Найти книгу или автора..." value={search} onChange={e => setSearch(e.target.value)} /><button className={showFavorites ? 'filter-button active' : 'filter-button'} onClick={() => setShowFavorites(!showFavorites)}>♡ Избранное: {favorites.length}</button>{quizResult && <button className="filter-button" onClick={() => setQuizResult('')}>Сбросить тест ×</button>}</div><div className="genre-filters" aria-label="Фильтр по жанрам"><button className={selectedGenres.length === 0 ? "genre-chip active" : "genre-chip"} onClick={() => setSelectedGenres([])}>Все жанры</button>{availableGenres.map(genre => <button key={genre} className={selectedGenres.includes(genre) ? "genre-chip active" : "genre-chip"} onClick={() => toggleGenre(genre)}>{genre}</button>)}</div><div className="book-grid">{filteredBooks.map(book => <article className="book-card" key={book.id} role="button" tabIndex={0} onClick={() => setSelectedBook(book)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelectedBook(book) } }}>{book.cover_url ? <img className="book-cover uploaded-cover" src={book.cover_url} alt={'Обложка книги «' + book.title + '»'} /> : <div className={`book-cover ${book.color || 'cover-blue'}`}><span className="cover-symbol">✦</span><span className="cover-category">{book.category}</span><span className="cover-name">{book.title}</span><span className="cover-author">{book.author}</span></div>}<div className="book-info"><div className="book-category">{book.category}</div><h3>{book.title}</h3><p className="book-author">{book.author}</p><button className={favorites.includes(book.id) ? 'favorite-button selected' : 'favorite-button'} onClick={e => { e.stopPropagation(); toggleFavorite(book.id) }}>{favorites.includes(book.id) ? '♥ В избранном' : '♡ В избранное'}</button></div></article>)}{filteredBooks.length === 0 && <p className="empty-message">Ничего не найдено. Измени поиск или фильтр.</p>}</div></section>
         <section className="about-section" id="about"><div className="about-decoration">❝</div><div className="eyebrow">НЕ ПРОСТО ЧТЕНИЕ</div><h2>Книга может стать<br /><span>твоим путеводителем.</span></h2><p>Этот проект создан, чтобы показать: книги — не просто страницы с текстом. Это возможность увидеть мир глазами другого человека, найти вдохновение и открыть в себе что-то новое.</p><div className="author-card"><div className="author-monogram">МЗ</div><div className="author-caption">ВЛАДЕЛЕЦ САЙТА</div><h3>Захарова Маргарита Максимовна</h3><p>Омский филиал РАНХиГС · группа ЭО-261</p><span>Индивидуальный исследовательский проект · 2026</span></div><div className="author-card"><div className="author-monogram">АС</div><div className="author-caption">ОТДЕЛЬНАЯ БЛАГОДАРНОСТЬ</div><h3>Симоновой Анне Сергеевне</h3><p>За креативный вклад в развитие проекта.</p></div></section>
         <section className="feedback-section" id="feedback"><div><div className="eyebrow">ДАВАЙ СОЗДАВАТЬ ПОДБОРКУ ВМЕСТЕ</div><h2>Какую книгу добавить?</h2><p>Предложи книгу или оставь отзыв — сообщение попадёт владельцу сайта.</p></div><form className="feedback-form" onSubmit={sendFeedback}><input required placeholder="Твоё имя" value={feedback.name} onChange={e => setFeedback({ ...feedback, name: e.target.value })} /><input type="email" placeholder="Электронная почта (необязательно)" value={feedback.email} onChange={e => setFeedback({ ...feedback, email: e.target.value })} /><textarea required rows="4" placeholder="Твоё сообщение..." value={feedback.message} onChange={e => setFeedback({ ...feedback, message: e.target.value })} /><button className="primary-button" type="submit">Отправить сообщение →</button>{feedbackStatus && <p className="form-status">{feedbackStatus}</p>}</form></section>
