@@ -1236,9 +1236,10 @@ button, input {
 }
 
 .hero-guardian {
-  width: 100%;
-  aspect-ratio: 1.6 / 1;
+  width: min(100%, 300px);
+  aspect-ratio: 0.55 / 1;
   align-self: center;
+  justify-self: center;
   background-image: url('/images/guardians-sprite.webp');
   background-size: 200% 100%;
   background-position: left center;
