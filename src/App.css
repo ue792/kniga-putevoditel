@@ -929,3 +929,56 @@ button, input {
     animation-duration: .01ms !important;
   }
 }
+
+
+/* Book cover upload controls */
+.cover-upload-label {
+  display: grid;
+  gap: 9px;
+  padding: 14px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.cover-upload-label input[type="file"] {
+  width: 100%;
+  padding: 8px;
+  background: var(--soft);
+}
+
+.cover-preview-wrap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.cover-preview {
+  display: block;
+  width: 112px;
+  height: 156px;
+  object-fit: contain;
+  background: var(--soft);
+  border-radius: 3px;
+}
+
+.book-cover.uploaded-cover {
+  display: block;
+  width: 100%;
+  height: 245px;
+  object-fit: contain;
+  object-position: center;
+  padding: 12px;
+  background: var(--soft);
+  border: 0;
+  border-radius: 2px;
+}
+
+.book-cover.uploaded-cover::after {
+  display: none;
+}
