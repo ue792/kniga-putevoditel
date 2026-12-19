@@ -161,7 +161,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
   with balances as (
     select user_id, sum(amount)::bigint as total_points
     from public.reader_points_ledger
@@ -195,7 +195,7 @@ as $
   where balances.total_points > 0
   order by balances.total_points desc, profiles.display_name asc
   limit 20;
-$;
+$$;
 
 revoke all on function public.award_reader_activity(text, uuid) from public;
 grant execute on function public.award_reader_activity(text, uuid) to authenticated;
