@@ -24,6 +24,9 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [savingProfile, setSavingProfile] = useState(false)
+  const [avatarBusy, setAvatarBusy] = useState(false)
+  const [newPassword, setNewPassword] = useState('')
+  const [repeatPassword, setRepeatPassword] = useState('')
 
   const booksById = useMemo(() => new Map(books.map(book => [book.id, book])), [books])
 
@@ -108,6 +111,36 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
     setMessage(error ? 'Не удалось сохранить профиль: ' + error.message : 'Профиль сохранён!')
     if (!error) onMascotUpdate?.(payload.mascot_choice, payload.mascot_name)
     setSavingProfile(false)
+  }
+
+  async function uploadAvatar(event) {
+    const file = event.target.files?.[0]
+    if (!file || !session?.user?.id) return
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setMessage('Выбери PNG, JPG или WebP размером не больше 5 МБ.')
+      event.target.value = ''
+      return
+    }
+    setAvatarBusy(true)
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-')
+    const path = session.user.id + '/' + Date.now() + '-' + safeName
+    const { error } = await supabase.storage.from('reader-avatars').upload(path, file, { contentType: file.type, upsert: false })
+    if (error) setMessage('Не удалось загрузить аватар: ' + error.message)
+    else {
+      const publicUrl = supabase.storage.from('reader-avatars').getPublicUrl(path).data.publicUrl
+      setProfile(current => ({ ...current, avatar_url: publicUrl }))
+      setMessage('Аватар загружен. Не забудь сохранить профиль.')
+    }
+    setAvatarBusy(false)
+    event.target.value = ''
+  }
+
+  async function changePassword() {
+    if (newPassword.length < 8) { setMessage('Новый пароль должен содержать не менее 8 символов.'); return }
+    if (newPassword !== repeatPassword) { setMessage('Новые пароли не совпадают.'); return }
+    const { error } = await supabase.auth.updateUser({ password: newPassword })
+    setMessage(error ? 'Не удалось изменить пароль: ' + error.message : 'Пароль успешно изменён.')
+    if (!error) { setNewPassword(''); setRepeatPassword('') }
   }
 
   async function addBookToLibrary() {
@@ -217,6 +250,8 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
         {tab === 'profile' && <form className="account-form profile-form" onSubmit={saveProfile}>
           <label>Имя в профиле<input required maxLength={40} value={profile.display_name} onChange={event => setProfile(current => ({ ...current, display_name: event.target.value }))} /></label>
           <label>Ссылка на аватар (необязательно)<input type="url" placeholder="https://…" value={profile.avatar_url} onChange={event => setProfile(current => ({ ...current, avatar_url: event.target.value }))} /></label>
+          <label>Или загрузи изображение (PNG, JPG или WebP, до 5 МБ)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadAvatar} disabled={avatarBusy} /></label>
+          {avatarBusy && <small className="account-upload-status">Загружаем аватар…</small>}
           <label>О себе<textarea rows="3" maxLength={300} placeholder="Пара слов о себе и своих книжных интересах…" value={profile.bio} onChange={event => setProfile(current => ({ ...current, bio: event.target.value }))} /></label>
           <div className="profile-settings-grid">
             <label>Хранитель библиотеки<select value={profile.mascot_choice} onChange={event => setProfile(current => ({ ...current, mascot_choice: event.target.value }))}><option value="auto">Автоматически по теме</option><option value="raven">Ворон</option><option value="snake">Змея</option></select></label>
@@ -224,6 +259,7 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
           </div>
           <p className="account-joined">В библиотеке с {new Date(session.user.created_at).toLocaleDateString('ru-RU')}</p>
           <button className="primary-button" type="submit" disabled={savingProfile}>{savingProfile ? 'Сохраняем…' : 'Сохранить профиль →'}</button>
+          <div className="account-password-box"><h3>Безопасность</h3><label>Новый пароль<input type="password" minLength={8} autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)} placeholder="Не менее 8 символов" /></label><label>Повтори новый пароль<input type="password" minLength={8} autoComplete="new-password" value={repeatPassword} onChange={event => setRepeatPassword(event.target.value)} placeholder="Повтори пароль" /></label><button className="text-button" type="button" onClick={changePassword}>Изменить пароль</button></div>
         </form>}
 
         {tab === 'library' && <div className="account-library">
