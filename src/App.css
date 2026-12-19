@@ -2037,3 +2037,48 @@ button, input {
 .account-password-box label { display: grid; gap: 6px; color: var(--muted); font-size: 11px; }
 .account-password-box .text-button { justify-self: start; }
 .account-upload-status { color: var(--accent); font-size: 11px; }
+
+/* Этап 8 — баллы, ежедневная серия и управление наградами */
+.reader-gamification-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.reader-gamification-summary article {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 20px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--soft) 80%, transparent), var(--bg));
+}
+.reader-gamification-summary article > span { font-size: 23px; }
+.reader-gamification-summary article > strong { color: var(--accent-dark); font: 600 32px 'Playfair Display', serif; }
+.reader-gamification-summary article > small { color: var(--muted); font-size: 11px; }
+.account-admin-points {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--soft);
+}
+.account-admin-points h3 { margin: 0; }
+.account-admin-points p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.account-admin-points input {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.account-admin-points .primary-button { justify-content: center; border: 0; cursor: pointer; }
+@media(max-width:420px) {
+  .reader-gamification-summary { grid-template-columns: 1fr 1fr; gap: 7px; }
+  .reader-gamification-summary article { padding: 15px 7px; }
+}
