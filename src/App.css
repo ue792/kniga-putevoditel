@@ -1236,20 +1236,17 @@ button, input {
 }
 
 .hero-guardian {
-  width: min(100%, 300px);
-  aspect-ratio: 0.55 / 1;
+  display: block;
+  width: min(100%, 320px);
+  height: auto;
+  max-height: 440px;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
   align-self: center;
   justify-self: center;
-  background-image: url('/images/guardians-sprite.webp');
-  background-size: 200% 100%;
-  background-position: left center;
-  background-repeat: no-repeat;
   filter: drop-shadow(0 18px 22px rgba(32, 20, 12, .18));
 }
 
-.site.dark .hero-guardian {
-  background-position: right center;
-}
 
 .hero-content h1 {
   font-size: clamp(40px, 4.2vw, 62px);
