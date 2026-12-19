@@ -1497,6 +1497,9 @@ button, input {
   height:145px;
   object-fit:contain;
   object-position:center bottom;
+  /* Опускаем фигурку к доске, компенсируя прозрачный край файла */
+  transform:translateY(9px);
+  margin-bottom:-9px;
   filter:drop-shadow(0 5px 5px rgba(25,15,8,.18));
 }
 .mascot-shelf-character span {
