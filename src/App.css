@@ -1770,3 +1770,33 @@ button, input {
 .author-checkbox-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 14px; max-height: 220px; overflow: auto; }
 .author-checkbox-list label { display: flex; align-items: center; gap: 8px; font-size: .92rem; }
 .author-checkbox-list input { width: auto; }
+
+
+/* Этап 6 — оценки и отзывы читателей */
+.book-community-section { margin-top: 30px; padding-top: 24px; border-top: 1px solid var(--line); }
+.book-community-section h3 { margin: 7px 0 16px; font: 600 25px 'Playfair Display',serif; }
+.book-rating-summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; margin: 14px 0 20px; }
+.book-rating-summary strong { font: 600 32px 'Playfair Display',serif; color: var(--accent); }
+.book-rating-stars, .book-review-card-head span { color: #bd8a3c; letter-spacing: 2px; }
+.book-rating-summary small { color: var(--muted); font-size: 12px; }
+.book-review-form { display: grid; gap: 13px; padding: 17px; border: 1px solid var(--line); border-radius: 7px; background: color-mix(in srgb,var(--soft) 42%,transparent); }
+.book-review-form label { display: grid; gap: 7px; color: var(--muted); font-size: 12px; }
+.book-review-form input, .book-review-form textarea { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--text); font: inherit; }
+.review-rating-picker { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+.review-rating-picker div { display: flex; gap: 3px; }
+.review-rating-picker button { padding: 2px 4px; border: 0; background: transparent; color: #bd8a3c; font-size: 27px; cursor: pointer; }
+.book-review-login-note, .book-review-empty { color: var(--muted); font-size: 13px; line-height: 1.7; }
+.book-review-list { display: grid; gap: 10px; margin-top: 18px; }
+.book-review-card { padding: 14px 15px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.book-review-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.book-review-card-head strong { font: 600 15px 'Playfair Display',serif; }
+.book-review-card p { margin: 10px 0 5px; color: var(--muted); line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-pending-label { color: var(--accent); font-size: 11px; }
+.admin-review-row { align-items: flex-start !important; }
+.admin-review-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-review-actions button { padding: 7px 9px; border: 1px solid var(--line); border-radius: 4px; background: var(--soft); color: var(--text); cursor: pointer; }
+@media(max-width:600px) {
+  .book-review-card-head { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .review-rating-picker { align-items: flex-start; flex-direction: column; }
+  .admin-review-row { flex-direction: column; }
+}
