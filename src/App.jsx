@@ -158,6 +158,35 @@ function App() {
     return () => window.removeEventListener('scroll', update)
   }, [])
   useEffect(() => { localStorage.setItem('kp-favorites', JSON.stringify(favorites)) }, [favorites])
+  useEffect(() => {
+    let active = true
+    async function syncPersonalFavorites() {
+      if (!supabase || !session?.user?.id) return
+      const userId = session.user.id
+      const { data: savedBooks, error: booksError } = await supabase.from('reader_library').select('book_id').eq('user_id', userId).eq('is_favorite', true)
+      if (active && !booksError) {
+        const merged = [...new Set([...favorites, ...(savedBooks || []).map(item => item.book_id)])]
+        setFavorites(merged)
+        const existingIds = new Set((savedBooks || []).map(item => item.book_id))
+        const missing = favorites.filter(id => !existingIds.has(id))
+        if (missing.length) {
+          await supabase.from('reader_library').upsert(missing.map(book_id => ({ user_id: userId, book_id, reading_status: 'want_to_read', is_favorite: true })), { onConflict: 'user_id,book_id' })
+        }
+      }
+      const { data: savedQuotes, error: quotesError } = await supabase.from('reader_favorite_quotes').select('quote_id').eq('user_id', userId)
+      if (active && !quotesError) {
+        const mergedQuotes = [...new Set([...favoriteQuotes, ...(savedQuotes || []).map(item => item.quote_id)])]
+        setFavoriteQuotes(mergedQuotes)
+        const existingQuoteIds = new Set((savedQuotes || []).map(item => item.quote_id))
+        const missingQuotes = favoriteQuotes.filter(id => !existingQuoteIds.has(id))
+        if (missingQuotes.length) {
+          await supabase.from('reader_favorite_quotes').upsert(missingQuotes.map(quote_id => ({ user_id: userId, quote_id })), { onConflict: 'user_id,quote_id' })
+        }
+      }
+    }
+    syncPersonalFavorites()
+    return () => { active = false }
+  }, [session?.user?.id])
   useEffect(() => { localStorage.setItem('kp-favorite-quotes', JSON.stringify(favoriteQuotes)) }, [favoriteQuotes])
   useEffect(() => {
     setBookQuizAnswers({})
