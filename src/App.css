@@ -1678,3 +1678,81 @@ button, input {
 .mascot-settings {
   z-index:9;
 }
+
+
+/* Этап 5 — каталог авторов и карточки авторов */
+.book-author-profile {
+  margin: 18px 0 22px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--soft) 55%, transparent);
+}
+.book-author-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.book-author-heading img {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--line);
+}
+.book-author-heading div { display: grid; gap: 4px; min-width: 0; }
+.book-author-heading small { color: var(--accent); font-size: 9px; letter-spacing: 1.5px; }
+.book-author-heading button {
+  width: fit-content;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: 600 19px 'Playfair Display', serif;
+  text-align: left;
+  cursor: pointer;
+}
+.book-author-heading span { color: var(--muted); font-size: 11px; }
+.book-author-profile > p { margin: 13px 0 4px; color: var(--muted); line-height: 1.7; }
+.book-author-profile .text-button { margin-top: 8px; }
+.author-detail-backdrop { z-index: 1500; }
+.author-detail-modal { overflow-y: auto; }
+.author-detail-layout {
+  display: grid;
+  grid-template-columns: minmax(150px, 250px) minmax(0, 1fr);
+  gap: 30px;
+  align-items: start;
+}
+.author-detail-layout > img {
+  width: 100%;
+  max-height: 340px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.author-detail-layout h2 {
+  margin: 10px 0;
+  font: 500 clamp(30px, 4vw, 46px) 'Playfair Display', serif;
+}
+.author-detail-layout p { color: var(--muted); line-height: 1.8; white-space: pre-line; }
+.author-detail-layout h3 { margin: 22px 0 8px; font: 600 21px 'Playfair Display', serif; }
+.author-detail-meta { font-size: 13px; }
+.author-book-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.author-book-links button {
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--soft);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.author-admin-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.author-admin-dates label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; }
+.author-admin-dates input { width: 100%; min-width: 0; }
+@media(max-width:700px) {
+  .author-detail-layout { grid-template-columns: 1fr; gap: 18px; }
+  .author-detail-layout > img { width: min(220px, 75%); max-height: 260px; margin: 0 auto; }
+  .author-admin-dates { grid-template-columns: 1fr; }
+}
