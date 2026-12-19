@@ -74,3 +74,11 @@ on conflict (book_id, question_text) do update set
 -- Контроль: должно быть 41 книга и 205 вопросов.
 select count(distinct book_id) as books_with_quizzes, count(*) as total_questions
 from public.book_quiz_questions;
+
+
+-- Дополнительная проверка: этот список должен быть пустым для исходных 41 книг.
+select b.title, b.author
+from public.books b
+left join public.book_quiz_questions q on q.book_id = b.id
+where q.id is null
+order by b.title;
