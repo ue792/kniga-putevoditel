@@ -1800,3 +1800,20 @@ button, input {
   .review-rating-picker { align-items: flex-start; flex-direction: column; }
   .admin-review-row { flex-direction: column; }
 }
+
+
+/* Этап 6 — цитаты и личная коллекция любимых строк */
+.book-quotes-section { margin-top:30px; padding-top:24px; border-top:1px solid var(--line); }
+.book-quotes-section h3 { margin:7px 0 16px; font:600 25px 'Playfair Display',serif; }
+.book-quotes-list { display:grid; gap:13px; }
+.book-quote-card { position:relative; padding:22px 20px 15px; border:1px solid var(--line); border-radius:7px; background:linear-gradient(135deg,color-mix(in srgb,var(--soft) 72%,transparent),var(--surface)); }
+.book-quote-mark { position:absolute; top:5px; left:13px; color:var(--accent); opacity:.5; font:48px Georgia,serif; line-height:1; }
+.book-quote-card blockquote { position:relative; margin:12px 0 18px; color:var(--text); font:italic 18px/1.7 'Playfair Display',serif; }
+.book-quote-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding-top:10px; border-top:1px solid var(--line); }
+.book-quote-footer small,.quote-library-note { color:var(--muted); font-size:11px; }
+.quote-save-button { padding:7px 10px; border:1px solid var(--line); border-radius:4px; background:var(--bg); color:var(--text); cursor:pointer; font-size:12px; }
+.quote-save-button.saved { color:var(--accent); border-color:var(--accent); }
+.quote-library-note { margin:13px 0 0; line-height:1.6; }
+.quote-admin-form label { display:grid; gap:7px; color:var(--muted); font-size:12px; }
+.quote-admin-form input,.quote-admin-form select,.quote-admin-form textarea { width:100%; min-width:0; padding:11px 12px; border:1px solid var(--line); border-radius:5px; background:var(--bg); color:var(--text); font:inherit; }
+.quote-admin-form textarea { resize:vertical; }
