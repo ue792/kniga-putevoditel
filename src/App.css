@@ -1574,3 +1574,35 @@ button, input {
   .mascot-shelf-handle { opacity:.45; }
   .mascot-shelf-actions { opacity:.75; }
 }
+
+/* Две аккуратные стопки книг по краям полочки */
+.mascot-shelf-books {
+  left:0;
+  right:0;
+  bottom:12px;
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  height:52px;
+  padding:0 3px;
+}
+.shelf-book-stack {
+  display:flex;
+  align-items:flex-end;
+  gap:2px;
+  height:100%;
+}
+.shelf-book-stack-right { margin-left:auto; }
+.shelf-book-stack i {
+  display:block;
+  width:12px;
+  height:38px;
+  border:1px solid #68482f;
+  border-radius:2px 2px 0 0;
+  background:linear-gradient(90deg,#65442f,#a77b51 45%,#765033);
+  box-shadow:1px 1px 2px rgba(30,18,9,.24);
+}
+.shelf-book-stack i:nth-child(2) { height:31px; background:linear-gradient(90deg,#9a7049,#d0aa78 48%,#8a6240); }
+.shelf-book-stack i:nth-child(3) { height:45px; background:linear-gradient(90deg,#3e4033,#77704d 48%,#454332); }
+.shelf-book-stack-right i:nth-child(1) { height:34px; background:linear-gradient(90deg,#784a36,#b47b58 48%,#70432f); }
+.shelf-book-stack-right i:nth-child(2) { height:43px; background:linear-gradient(90deg,#4b3b32,#927253 48%,#5a4030); }
