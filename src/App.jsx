@@ -202,7 +202,7 @@ function App() {
       </header>
       <main>
         <section className="hero-section" id="home">
-          <div className="hero-guardian" aria-label={theme === "light" ? "Ворон — хранитель светлой библиотеки" : "Светлая змея — хранитель тёмной библиотеки"} />
+          <img className="hero-guardian" src={theme === "light" ? "/images/raven-guardian.webp" : "/images/snake-guardian.webp"} alt={theme === "light" ? "Ворон — хранитель светлой библиотеки" : "Светлая змея — хранитель тёмной библиотеки"} />
           <div className="hero-content"><div className="eyebrow">✦ ПРОСТРАНСТВО ДЛЯ ЛЮБИТЕЛЕЙ ЧТЕНИЯ</div><h1>Каждая книга —<br /><span>новый путь.</span></h1><p className="hero-description">Книги помогают нам лучше понимать себя, открывать новые горизонты и находить ответы на важные вопросы. Найди историю, которая станет твоим путеводителем.</p><div className="hero-actions"><a className="primary-button" href="#quiz">Подобрать книгу <span>→</span></a><a className="secondary-button" href="#about">Узнать о проекте</a></div><div className="hero-note">✧ Читай. Чувствуй. Открывай новое.</div></div>
           <div className="hero-art"><div className="art-circle" /><div className="floating-note note-one">истории</div><div className="floating-note note-two">вдохновение</div><div className="big-book"><div className="book-top">ТВОЯ ИСТОРИЯ</div><div className="book-star">✳</div><div className="book-title">Мир<br />между<br />строк</div><div className="book-bottom">КНИГА — ТВОЙ ПУТЕВОДИТЕЛЬ</div></div><div className="art-sparkle sparkle-one">✦</div><div className="art-sparkle sparkle-two">✧</div></div>
         </section>
