@@ -75,6 +75,18 @@ create trigger on_auth_user_created_reader_profile
   after insert on auth.users
   for each row execute procedure public.create_reader_profile();
 
+-- Создаём профили и для аккаунтов, которые были зарегистрированы раньше этой миграции.
+insert into public.reader_profiles (user_id, display_name)
+select
+  users.id,
+  coalesce(
+    nullif(trim(users.raw_user_meta_data ->> 'display_name'), ''),
+    nullif(split_part(coalesce(users.email, ''), '@', 1), ''),
+    'Читатель'
+  )
+from auth.users as users
+on conflict (user_id) do nothing;
+
 alter table public.reader_profiles enable row level security;
 alter table public.reader_library enable row level security;
 alter table public.reader_quiz_history enable row level security;
