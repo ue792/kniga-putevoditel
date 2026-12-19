@@ -1,3 +1,11 @@
+-- Подготовка колонок и заполнение карточек книг одним запуском.
+alter table public.books
+  add column if not exists short_synopsis text,
+  add column if not exists age_rating text,
+  add column if not exists purchase_url text,
+  add column if not exists audiobook_url text,
+  add column if not exists reading_url text;
+
 -- Наполнение кратких содержаний и возрастных рекомендаций для каталога.
 -- Содержание без концовок и ключевых сюжетных поворотов.
 -- Ссылки ведут на поиск по названию/автору в сервисах: наличие конкретного издания зависит от региона.
