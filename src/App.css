@@ -1364,3 +1364,65 @@ button, input {
     margin-top: -5px;
   }
 }
+
+
+/* Этап 2 — полочка хранителя и кабинет */
+.mascot-shelf-wrap { position:fixed; z-index:30; right:22px; bottom:34px; width:164px; color:var(--text); }
+.mascot-shelf { position:relative; padding:9px 10px 12px; border:1px solid var(--line); border-radius:8px 8px 3px 3px; background:color-mix(in srgb,var(--surface) 94%,transparent); box-shadow:0 12px 34px rgba(30,18,10,.24); backdrop-filter:blur(10px); }
+.mascot-shelf-handle { display:flex; align-items:center; justify-content:center; gap:7px; padding:2px 0 7px; color:var(--muted); font-size:9px; letter-spacing:1px; cursor:grab; user-select:none; touch-action:none; }
+.mascot-shelf-handle:active { cursor:grabbing; }
+.mascot-shelf-actions { position:absolute; top:5px; right:5px; display:flex; gap:3px; }
+.mascot-shelf-actions button,.mascot-settings button { border:1px solid var(--line); border-radius:4px; background:var(--soft); color:var(--text); cursor:pointer; }
+.mascot-shelf-actions button { width:23px; height:23px; padding:0; }
+.mascot-shelf-character { display:grid; justify-items:center; width:100%; border:0; background:transparent; color:var(--text); cursor:pointer; }
+.mascot-shelf-character img { width:112px; height:112px; object-fit:contain; filter:drop-shadow(0 5px 6px #0002); }
+.mascot-shelf-character span { margin-top:1px; font:600 12px 'Playfair Display',serif; }
+.mascot-shelf-books { display:flex; align-items:end; justify-content:center; gap:3px; height:16px; margin-top:4px; }
+.mascot-shelf-books i { display:block; width:13px; height:15px; border:1px solid #8a6747; background:#79563b; border-radius:2px 2px 0 0; }
+.mascot-shelf-books i:nth-child(2) { height:12px; background:#b08a5e; transform:rotate(-7deg); }
+.mascot-shelf-books i:nth-child(3) { height:16px; background:#4d4034; }
+.mascot-shelf-books i:nth-child(4) { height:13px; background:#9a7652; transform:rotate(6deg); }
+.mascot-shelf-plank { height:8px; margin:0 -4px; border:1px solid #795638; border-radius:2px; background:linear-gradient(#b28b60,#765234); box-shadow:0 5px 7px #0002; }
+.mascot-speech { position:absolute; right:0; bottom:calc(100% + 10px); width:205px; padding:12px 14px; border:1px solid var(--line); border-radius:10px 10px 2px 10px; background:var(--surface); box-shadow:var(--shadow); font-size:12px; line-height:1.55; }
+.mascot-settings { position:absolute; right:0; bottom:calc(100% + 10px); display:grid; gap:8px; width:210px; padding:13px; border:1px solid var(--line); border-radius:6px; background:var(--surface); box-shadow:var(--shadow); font-size:12px; }
+.mascot-settings select,.mascot-settings input { width:100%; min-width:0; padding:8px; border:1px solid var(--line); border-radius:4px; background:var(--bg); color:var(--text); }
+.mascot-settings button { padding:8px; }
+.mascot-shelf-restore { position:fixed; right:18px; bottom:18px; z-index:30; padding:10px 14px; border:1px solid var(--line); border-radius:30px; background:var(--surface); color:var(--text); box-shadow:var(--shadow); cursor:pointer; }
+.guardian-cabinet-backdrop { position:fixed; inset:0; z-index:1400; display:grid; place-items:center; padding:20px; background:rgba(12,9,7,.82); backdrop-filter:blur(8px); }
+.guardian-cabinet { position:relative; width:min(900px,100%); max-height:92vh; overflow:auto; padding:38px; border:1px solid var(--line); border-radius:5px 18px; background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--accent) 15%,transparent),transparent 65%),var(--bg); color:var(--text); box-shadow:0 25px 90px #0008; text-align:center; }
+.guardian-cabinet-close { position:absolute; top:12px; right:16px; width:38px; height:38px; border:1px solid var(--line); border-radius:50%; background:var(--surface); color:var(--text); font-size:25px; cursor:pointer; }
+.guardian-cabinet-eyebrow { color:var(--accent); font-size:10px; letter-spacing:2px; }
+.guardian-cabinet h2 { margin:10px 0 18px; font:500 clamp(28px,4vw,42px) 'Playfair Display',serif; }
+.guardian-cabinet-scene { position:relative; display:flex; align-items:end; justify-content:center; min-height:280px; overflow:hidden; border:1px solid var(--line); background:linear-gradient(180deg,#49362855,#21170f55),repeating-linear-gradient(90deg,transparent 0 95px,#9c79501c 96px 99px),var(--soft); }
+.guardian-cabinet-scene>img { position:relative; z-index:2; width:min(270px,48%); height:260px; object-fit:contain; object-position:bottom; filter:drop-shadow(0 10px 12px #0005); }
+.cabinet-book-stack { position:absolute; left:8%; bottom:40px; display:grid; gap:3px; transform:rotate(-5deg); }
+.cabinet-book-stack span { display:block; width:105px; height:19px; border:1px solid #d2b58b66; border-radius:3px; background:linear-gradient(90deg,#4c3325,#9b7650,#543a2a); }
+.cabinet-book-stack span:nth-child(2) { width:120px; margin-left:-8px; background:linear-gradient(90deg,#6b5039,#b08b5d,#63442f); }
+.cabinet-desk { position:absolute; z-index:3; left:0; right:0; bottom:0; display:flex; justify-content:space-around; align-items:center; height:39px; border-top:3px solid #9a744e; background:linear-gradient(#60442f,#34251b); color:#e7cda5; font-size:20px; }
+.guardian-cabinet-intro { max-width:620px; margin:22px auto; }
+.guardian-cabinet-intro h3 { font:500 25px 'Playfair Display',serif; }
+.guardian-cabinet-intro p { color:var(--muted); line-height:1.7; }
+.guardian-cabinet-intro .cabinet-coming-soon { padding:12px; border:1px dashed var(--line); font-size:12px; }
+.guardian-cabinet-chat { display:flex; gap:8px; max-width:620px; margin:0 auto; }
+.guardian-cabinet-chat input { flex:1; min-width:0; padding:12px; border:1px solid var(--line); border-radius:4px; background:var(--surface); color:var(--muted); }
+.guardian-cabinet-chat button { padding:10px 16px; border:1px solid var(--line); border-radius:4px; background:var(--soft); color:var(--muted); }
+@media(max-width:600px) {
+ .mascot-shelf-wrap { right:10px; bottom:12px; width:132px; }
+ .mascot-shelf-character img { width:88px; height:88px; }
+ .mascot-speech { width:185px; }
+ .guardian-cabinet { padding:48px 16px 20px; }
+ .guardian-cabinet-scene { min-height:220px; }
+ .guardian-cabinet-scene>img { height:205px; }
+ .cabinet-book-stack span { width:65px; }
+ .guardian-cabinet-chat { flex-direction:column; }
+}
+
+/* Этап 3 — тест по кнопке и фильтры жанров */
+.quiz-toggle { display:flex; align-items:center; justify-content:space-between; gap:20px; width:100%; padding:0; border:0; background:transparent; color:var(--text); text-align:left; cursor:pointer; }
+.quiz-toggle h2 { margin:0 0 8px; }
+.quiz-toggle .quiz-intro { margin:0; }
+.quiz-toggle-mark { display:grid; place-items:center; flex:0 0 42px; width:42px; height:42px; border:1px solid var(--line); border-radius:50%; color:var(--accent); font-size:26px; }
+.genre-filters { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 26px; }
+.genre-chip { padding:8px 13px; border:1px solid var(--line); border-radius:30px; background:var(--surface); color:var(--muted); font-size:12px; cursor:pointer; transition:all .2s; }
+.genre-chip:hover,.genre-chip.active { border-color:var(--accent); background:var(--soft); color:var(--accent-dark); }
+@media(max-width:550px) { .quiz-toggle h2 { font-size:30px; } .quiz-toggle-mark { flex-basis:36px; width:36px; height:36px; } }
