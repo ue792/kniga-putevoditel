@@ -1606,3 +1606,13 @@ button, input {
 .shelf-book-stack i:nth-child(3) { height:45px; background:linear-gradient(90deg,#3e4033,#77704d 48%,#454332); }
 .shelf-book-stack-right i:nth-child(1) { height:34px; background:linear-gradient(90deg,#784a36,#b47b58 48%,#70432f); }
 .shelf-book-stack-right i:nth-child(2) { height:43px; background:linear-gradient(90deg,#4b3b32,#927253 48%,#5a4030); }
+
+
+/* Точная подстройка книг на полочке хранителя */
+.mascot-shelf-books {
+  bottom:14px;
+}
+.shelf-book-stack-left {
+  gap:0;
+  transform:translateX(-2px);
+}
