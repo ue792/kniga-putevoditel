@@ -1,0 +1,249 @@
+import { useEffect, useMemo, useState } from 'react'
+
+const emptyProfile = {
+  display_name: '',
+  bio: '',
+  avatar_url: '',
+  mascot_choice: 'auto',
+  mascot_name: ''
+}
+
+export default function ReaderAccount({ supabase, session, isAdmin, books, onClose }) {
+  const [mode, setMode] = useState('login')
+  const [tab, setTab] = useState('profile')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [passwordAgain, setPasswordAgain] = useState('')
+  const [newName, setNewName] = useState('')
+  const [profile, setProfile] = useState(emptyProfile)
+  const [library, setLibrary] = useState([])
+  const [history, setHistory] = useState([])
+  const [favoriteQuotes, setFavoriteQuotes] = useState([])
+  const [reviews, setReviews] = useState([])
+  const [newBookId, setNewBookId] = useState('')
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [savingProfile, setSavingProfile] = useState(false)
+
+  const booksById = useMemo(() => new Map(books.map(book => [book.id, book])), [books])
+
+  useEffect(() => {
+    let active = true
+    async function loadAccount() {
+      if (!session?.user?.id) return
+      const userId = session.user.id
+      const [profileResult, libraryResult, historyResult, quoteResult, reviewResult] = await Promise.all([
+        supabase.from('reader_profiles').select('*').eq('user_id', userId).maybeSingle(),
+        supabase.from('reader_library').select('*').eq('user_id', userId).order('updated_at', { ascending: false }),
+        supabase.from('reader_quiz_history').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(30),
+        supabase.from('reader_favorite_quotes').select('quote_id, created_at').eq('user_id', userId).order('created_at', { ascending: false }),
+        supabase.from('book_reviews').select('id, book_id, rating, review_text, status, created_at').eq('user_id', userId).order('created_at', { ascending: false })
+      ])
+      if (!active) return
+      if (profileResult.data) setProfile({ ...emptyProfile, ...profileResult.data })
+      else setProfile({ ...emptyProfile, display_name: session.user.user_metadata?.display_name || session.user.email?.split('@')[0] || 'Читатель' })
+      if (libraryResult.error) setMessage('Не удалось загрузить личную библиотеку. Проверь, выполнен ли SQL этапа 7.')
+      else setLibrary(libraryResult.data || [])
+      if (historyResult.error && !message) setMessage('История тестов пока недоступна. Возможно, SQL этапа 7 ещё не запускался.')
+      else setHistory(historyResult.data || [])
+      if (quoteResult.error) setFavoriteQuotes([])
+      else if (quoteResult.data?.length) {
+        const ids = quoteResult.data.map(item => item.quote_id)
+        const { data: quotes } = await supabase.from('book_quotes').select('*').in('id', ids)
+        if (active) setFavoriteQuotes((quotes || []).map(quote => ({ ...quote, saved_at: quoteResult.data.find(item => item.quote_id === quote.id)?.created_at })))
+      } else setFavoriteQuotes([])
+      setReviews(reviewResult.data || [])
+    }
+    loadAccount()
+    return () => { active = false }
+  }, [session?.user?.id, supabase])
+
+  async function submitAuth(event) {
+    event.preventDefault()
+    if (busy) return
+    setBusy(true)
+    setMessage('')
+    if (mode === 'signup') {
+      if (password.length < 8) {
+        setMessage('Пароль должен содержать не менее 8 символов.')
+        setBusy(false)
+        return
+      }
+      if (password !== passwordAgain) {
+        setMessage('Пароли не совпадают.')
+        setBusy(false)
+        return
+      }
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: { display_name: newName.trim() || email.split('@')[0] },
+          emailRedirectTo: window.location.origin
+        }
+      })
+      if (error) setMessage('Не удалось создать аккаунт: ' + error.message)
+      else if (data.session) setMessage('Аккаунт создан! Добро пожаловать в библиотеку.')
+      else setMessage('Почти готово! Проверь почту и подтверди регистрацию по ссылке из письма.')
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+      setMessage(error ? 'Не удалось войти. Проверь почту и пароль.' : 'Вход выполнен!')
+    }
+    setBusy(false)
+  }
+
+  async function saveProfile(event) {
+    event.preventDefault()
+    if (!session?.user?.id || savingProfile) return
+    setSavingProfile(true)
+    const payload = {
+      user_id: session.user.id,
+      display_name: profile.display_name.trim() || 'Читатель',
+      bio: profile.bio.trim(),
+      avatar_url: profile.avatar_url.trim(),
+      mascot_choice: profile.mascot_choice,
+      mascot_name: profile.mascot_name.trim()
+    }
+    const { error } = await supabase.from('reader_profiles').upsert(payload, { onConflict: 'user_id' })
+    setMessage(error ? 'Не удалось сохранить профиль: ' + error.message : 'Профиль сохранён!')
+    setSavingProfile(false)
+  }
+
+  async function addBookToLibrary() {
+    if (!newBookId || !session?.user?.id) return
+    const existing = library.find(item => item.book_id === newBookId)
+    if (existing) {
+      setMessage('Эта книга уже есть в твоей библиотеке.')
+      return
+    }
+    const { data, error } = await supabase.from('reader_library').insert({
+      user_id: session.user.id,
+      book_id: newBookId,
+      reading_status: 'want_to_read'
+    }).select().single()
+    if (error) setMessage('Не удалось добавить книгу: ' + error.message)
+    else {
+      setLibrary(current => [data, ...current])
+      setNewBookId('')
+      setMessage('Книга добавлена в твою библиотеку!')
+    }
+  }
+
+  async function updateBookStatus(bookId, reading_status) {
+    const { data, error } = await supabase.from('reader_library')
+      .update({ reading_status, updated_at: new Date().toISOString() })
+      .eq('user_id', session.user.id).eq('book_id', bookId).select().single()
+    if (error) setMessage('Не удалось обновить статус книги: ' + error.message)
+    else setLibrary(current => current.map(item => item.book_id === bookId ? data : item))
+  }
+
+  async function toggleBookFavorite(item) {
+    const { data, error } = await supabase.from('reader_library')
+      .update({ is_favorite: !item.is_favorite, updated_at: new Date().toISOString() })
+      .eq('user_id', session.user.id).eq('book_id', item.book_id).select().single()
+    if (error) setMessage('Не удалось изменить избранное: ' + error.message)
+    else setLibrary(current => current.map(row => row.book_id === item.book_id ? data : row))
+  }
+
+  async function removeBook(bookId) {
+    const { error } = await supabase.from('reader_library').delete()
+      .eq('user_id', session.user.id).eq('book_id', bookId)
+    if (error) setMessage('Не удалось удалить книгу: ' + error.message)
+    else setLibrary(current => current.filter(item => item.book_id !== bookId))
+  }
+
+  async function removeFavoriteQuote(quoteId) {
+    const { error } = await supabase.from('reader_favorite_quotes').delete()
+      .eq('user_id', session.user.id).eq('quote_id', quoteId)
+    if (error) setMessage('Не удалось убрать цитату из избранного: ' + error.message)
+    else setFavoriteQuotes(current => current.filter(item => item.id !== quoteId))
+  }
+
+  async function signOut() {
+    const { error } = await supabase.auth.signOut()
+    if (error) setMessage('Не удалось выйти: ' + error.message)
+    else setMessage('Ты вышел(ла) из аккаунта.')
+  }
+
+  if (!session?.user) {
+    return (
+      <div className="account-backdrop" onClick={onClose}>
+        <section className="account-modal" onClick={event => event.stopPropagation()}>
+          <button className="modal-close" onClick={onClose} aria-label="Закрыть">×</button>
+          <div className="eyebrow">ТВОЁ ЛИЧНОЕ ПРОСТРАНСТВО</div>
+          <h2>{mode === 'signup' ? 'Создать аккаунт' : 'С возвращением!'}</h2>
+          <p className="account-lead">Каталог и подбор книг доступны всем. Аккаунт нужен только для личной библиотеки и сохранения твоего прогресса.</p>
+          <form className="account-form" onSubmit={submitAuth}>
+            {mode === 'signup' && <input value={newName} onChange={event => setNewName(event.target.value)} placeholder="Как тебя называть? (необязательно)" maxLength={40} />}
+            <input type="email" required autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="Электронная почта" />
+            <input type="password" required minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={event => setPassword(event.target.value)} placeholder="Пароль (не менее 8 символов)" />
+            {mode === 'signup' && <input type="password" required minLength={8} autoComplete="new-password" value={passwordAgain} onChange={event => setPasswordAgain(event.target.value)} placeholder="Повтори пароль" />}
+            <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Подожди…' : mode === 'signup' ? 'Зарегистрироваться →' : 'Войти →'}</button>
+          </form>
+          {message && <p className="account-message" role="status">{message}</p>}
+          <p className="account-switch">{mode === 'signup' ? 'Уже есть аккаунт?' : 'Впервые в нашей библиотеке?'} <button type="button" className="text-button" onClick={() => { setMode(mode === 'signup' ? 'login' : 'signup'); setMessage('') }}>{mode === 'signup' ? 'Войти' : 'Создать аккаунт'}</button></p>
+        </section>
+      </div>
+    )
+  }
+
+  const listedBooks = library.map(item => ({ ...item, book: booksById.get(item.book_id) })).filter(item => item.book)
+  const statusLabels = { want_to_read: 'Хочу прочитать', reading: 'Читаю сейчас', read: 'Прочитано' }
+
+  return (
+    <div className="account-backdrop" onClick={onClose}>
+      <section className="account-modal account-modal-wide" onClick={event => event.stopPropagation()}>
+        <button className="modal-close" onClick={onClose} aria-label="Закрыть">×</button>
+        <div className="account-heading">
+          <div className="account-avatar">
+            {profile.avatar_url ? <img src={profile.avatar_url} alt="Аватар профиля" /> : (profile.display_name || session.user.email || 'Ч').slice(0, 1).toUpperCase()}
+          </div>
+          <div><div className="eyebrow">ЛИЧНАЯ БИБЛИОТЕКА</div><h2>{profile.display_name || session.user.email}</h2><p>{session.user.email}{isAdmin ? ' · Администратор' : ''}</p></div>
+        </div>
+        <nav className="account-tabs">
+          <button className={tab === 'profile' ? 'active' : ''} onClick={() => setTab('profile')}>Профиль</button>
+          <button className={tab === 'library' ? 'active' : ''} onClick={() => setTab('library')}>Моя библиотека ({library.length})</button>
+          <button className={tab === 'favorites' ? 'active' : ''} onClick={() => setTab('favorites')}>Избранное ({library.filter(item => item.is_favorite).length + favoriteQuotes.length})</button>
+          <button className={tab === 'history' ? 'active' : ''} onClick={() => setTab('history')}>История тестов</button>
+        </nav>
+
+        {tab === 'profile' && <form className="account-form profile-form" onSubmit={saveProfile}>
+          <label>Имя в профиле<input required maxLength={40} value={profile.display_name} onChange={event => setProfile(current => ({ ...current, display_name: event.target.value }))} /></label>
+          <label>Ссылка на аватар (необязательно)<input type="url" placeholder="https://…" value={profile.avatar_url} onChange={event => setProfile(current => ({ ...current, avatar_url: event.target.value }))} /></label>
+          <label>О себе<textarea rows="3" maxLength={300} placeholder="Пара слов о себе и своих книжных интересах…" value={profile.bio} onChange={event => setProfile(current => ({ ...current, bio: event.target.value }))} /></label>
+          <div className="profile-settings-grid">
+            <label>Хранитель библиотеки<select value={profile.mascot_choice} onChange={event => setProfile(current => ({ ...current, mascot_choice: event.target.value }))}><option value="auto">Автоматически по теме</option><option value="raven">Ворон</option><option value="snake">Змея</option></select></label>
+            <label>Имя хранителя<input maxLength={30} placeholder="Например, Эдгар" value={profile.mascot_name} onChange={event => setProfile(current => ({ ...current, mascot_name: event.target.value }))} /></label>
+          </div>
+          <p className="account-joined">В библиотеке с {new Date(session.user.created_at).toLocaleDateString('ru-RU')}</p>
+          <button className="primary-button" type="submit" disabled={savingProfile}>{savingProfile ? 'Сохраняем…' : 'Сохранить профиль →'}</button>
+        </form>}
+
+        {tab === 'library' && <div className="account-library">
+          <div className="account-add-book"><select value={newBookId} onChange={event => setNewBookId(event.target.value)}><option value="">Выбери книгу для своей полки</option>{books.filter(book => !library.some(item => item.book_id === book.id)).map(book => <option key={book.id} value={book.id}>{book.title} — {book.author}</option>)}</select><button className="primary-button" type="button" disabled={!newBookId} onClick={addBookToLibrary}>Добавить</button></div>
+          {listedBooks.length ? listedBooks.map(item => <article className="account-book-row" key={item.book_id}>
+            <div className="account-book-cover">{item.book.cover_url ? <img src={item.book.cover_url} alt="" /> : <span>К</span>}</div>
+            <div className="account-book-main"><strong>{item.book.title}</strong><small>{item.book.author}</small><select value={item.reading_status} onChange={event => updateBookStatus(item.book_id, event.target.value)}><option value="want_to_read">Хочу прочитать</option><option value="reading">Читаю сейчас</option><option value="read">Прочитано</option></select></div>
+            <div className="account-book-actions"><button type="button" onClick={() => toggleBookFavorite(item)}>{item.is_favorite ? '♥' : '♡'}</button><button type="button" onClick={() => removeBook(item.book_id)} aria-label="Убрать книгу">×</button></div>
+          </article>) : <p className="account-empty">Пока полка пуста. Добавь первую книгу из списка выше.</p>}
+        </div>}
+
+        {tab === 'favorites' && <div className="account-library">
+          <h3>Любимые книги</h3>
+          {listedBooks.filter(item => item.is_favorite).map(item => <article className="account-book-row" key={item.book_id}><div className="account-book-cover">{item.book.cover_url ? <img src={item.book.cover_url} alt="" /> : <span>К</span>}</div><div className="account-book-main"><strong>{item.book.title}</strong><small>{item.book.author}</small><span>{statusLabels[item.reading_status]}</span></div><button className="text-button" type="button" onClick={() => toggleBookFavorite(item)}>Убрать ♥</button></article>)}
+          <h3>Любимые цитаты</h3>
+          {favoriteQuotes.map(quote => <article className="account-quote-row" key={quote.id}><blockquote>«{quote.quote_text}»</blockquote><small>{booksById.get(quote.book_id)?.title || 'Книга'}</small><button className="text-button" type="button" onClick={() => removeFavoriteQuote(quote.id)}>Убрать из избранного</button></article>)}
+          {!library.some(item => item.is_favorite) && !favoriteQuotes.length && <p className="account-empty">Здесь будут книги и цитаты, которые ты отметишь сердечком.</p>}
+        </div>}
+
+        {tab === 'history' && <div className="account-library">
+          {history.length ? history.map(item => <article className="account-history-row" key={item.id}><strong>{item.quiz_type === 'book' ? 'Тест по книге' : 'Тест подбора книги'}</strong><small>{item.book_id ? booksById.get(item.book_id)?.title || 'Книга' : 'Подборка по интересам'} · {new Date(item.created_at).toLocaleString('ru-RU')}</small>{item.score !== null && <span>Результат: {item.score} из {item.total_questions}</span>}</article>) : <p className="account-empty">Здесь появятся результаты пройденных тестов.</p>}
+          {reviews.length > 0 && <><h3>Мои отзывы</h3>{reviews.map(review => <article className="account-history-row" key={review.id}><strong>{booksById.get(review.book_id)?.title || 'Книга'} · {'★'.repeat(review.rating)}</strong><small>{review.status === 'approved' ? 'Опубликован' : review.status === 'pending' ? 'На проверке' : 'Отклонён'} · {new Date(review.created_at).toLocaleDateString('ru-RU')}</small><p>{review.review_text}</p></article>)}</>}
+        </div>}
+
+        {message && <p className="account-message" role="status">{message}</p>}
+        <div className="account-footer"><button type="button" className="text-button" onClick={signOut}>Выйти из аккаунта</button><button type="button" className="text-button" onClick={onClose}>Закрыть</button></div>
+      </section>
+    </div>
+  )
+}
