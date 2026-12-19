@@ -1148,3 +1148,94 @@ button, input {
     width: min(210px, 75%);
   }
 }
+
+
+/* Этап 1 — небольшие библиотечные украшения главной страницы */
+.hero-section {
+  isolation: isolate;
+}
+
+.hero-section::before,
+.hero-section::after,
+.hero-art::before,
+.hero-art::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.hero-section::before {
+  left: 3.8%;
+  bottom: 76px;
+  width: 25px;
+  height: 66px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 5px 5px 3px 3px;
+  background:
+    radial-gradient(ellipse at 50% 0%, #e8b66d 0 7%, transparent 19%),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 20%, var(--surface)), var(--surface) 48%, color-mix(in srgb, var(--accent) 18%, var(--surface)));
+  box-shadow: 0 8px 18px rgba(45, 29, 16, .10), inset 3px 0 5px rgba(255,255,255,.25);
+  opacity: .78;
+  transform: rotate(-5deg);
+}
+
+.hero-section::after {
+  right: 3.6%;
+  bottom: 76px;
+  width: 66px;
+  height: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--accent), var(--accent-dark));
+  box-shadow: 0 -13px 0 -1px var(--surface), 0 -13px 0 0 color-mix(in srgb, var(--accent) 55%, transparent), 0 8px 18px rgba(45, 29, 16, .10);
+  opacity: .72;
+  transform: rotate(5deg);
+}
+
+.hero-art::before {
+  left: 5%;
+  bottom: 13%;
+  content: '❧';
+  width: auto;
+  height: auto;
+  color: var(--accent);
+  font-family: Georgia, serif;
+  font-size: 46px;
+  opacity: .55;
+  transform: rotate(-18deg);
+}
+
+.hero-art::after {
+  right: 7%;
+  top: 9%;
+  content: '✧';
+  width: auto;
+  height: auto;
+  color: var(--accent);
+  font-family: Georgia, serif;
+  font-size: 28px;
+  opacity: .72;
+}
+
+.hero-content,
+.hero-art > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 850px) {
+  .hero-section::before,
+  .hero-section::after {
+    opacity: .35;
+  }
+}
+
+@media (max-width: 550px) {
+  .hero-section::before,
+  .hero-section::after,
+  .hero-art::before,
+  .hero-art::after {
+    display: none;
+  }
+}
