@@ -155,7 +155,51 @@ begin
 end;
 $$;
 
+create or replace function public.get_reader_leaderboard()
+returns table(position bigint, display_name text, avatar_url text, total_points bigint, current_streak bigint)
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  with balances as (
+    select user_id, sum(amount)::bigint as total_points
+    from public.reader_points_ledger
+    group by user_id
+  ),
+  visit_days as (
+    select distinct user_id, (created_at at time zone 'UTC')::date as visit_day
+    from public.reader_points_ledger
+    where action_type = 'daily_visit'
+  ),
+  numbered_days as (
+    select user_id, visit_day,
+      row_number() over (partition by user_id order by visit_day desc) - 1 as day_offset
+    from visit_days
+  ),
+  streaks as (
+    select user_id, count(*)::bigint as current_streak
+    from numbered_days
+    where visit_day = current_date - day_offset
+    group by user_id
+  )
+  select
+    row_number() over (order by balances.total_points desc, profiles.display_name asc) as position,
+    profiles.display_name,
+    profiles.avatar_url,
+    balances.total_points,
+    coalesce(streaks.current_streak, 0)::bigint as current_streak
+  from balances
+  join public.reader_profiles profiles on profiles.user_id = balances.user_id
+  left join streaks on streaks.user_id = balances.user_id
+  where balances.total_points > 0
+  order by balances.total_points desc, profiles.display_name asc
+  limit 20;
+$;
+
 revoke all on function public.award_reader_activity(text, uuid) from public;
 grant execute on function public.award_reader_activity(text, uuid) to authenticated;
 revoke all on function public.admin_adjust_reader_points(text, integer, text) from public;
 grant execute on function public.admin_adjust_reader_points(text, integer, text) to authenticated;
+revoke all on function public.get_reader_leaderboard() from public;
+grant execute on function public.get_reader_leaderboard() to authenticated;
