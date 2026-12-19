@@ -349,6 +349,7 @@ function App() {
         quiz_type: 'recommendation',
         result: { categories: matches, answers: quizAnswers }
       })
+      await supabase.rpc('award_reader_activity', { p_action_type: 'recommendation_quiz', p_book_id: null })
     }
     document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })
   }
@@ -628,6 +629,7 @@ function App() {
         total_questions: bookQuizQuestions.length,
         result: { answers: bookQuizAnswers }
       })
+      await supabase.rpc('award_reader_activity', { p_action_type: 'book_quiz', p_book_id: selectedBook.id })
     }
   }
   async function deleteBook(id) {
