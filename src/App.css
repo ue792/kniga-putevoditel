@@ -1867,3 +1867,35 @@ button, input {
   color: var(--muted);
   font-size: 12px;
 }
+
+
+/* Индивидуальные тесты по книгам */
+.book-quiz-section {
+  margin: 30px 0;
+  padding: 24px;
+  border: 1px solid var(--line, rgba(120, 91, 62, .22));
+  border-radius: 18px;
+  background: var(--surface-soft, rgba(150, 119, 82, .07));
+}
+.book-quiz-section h3 { margin: 5px 0 8px; }
+.book-quiz-intro { margin: 0 0 20px; color: var(--muted, #777); }
+.book-quiz-question { padding: 17px 0; border-top: 1px solid var(--line, rgba(120, 91, 62, .18)); }
+.book-quiz-question h4 { margin: 0 0 12px; font-size: 1rem; line-height: 1.5; }
+.book-quiz-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.book-quiz-option { padding: 11px 13px; border: 1px solid var(--line, rgba(120, 91, 62, .25)); border-radius: 11px; background: var(--surface, transparent); color: inherit; text-align: left; cursor: pointer; transition: background .18s, border-color .18s; }
+.book-quiz-option:hover:not(:disabled), .book-quiz-option.chosen { border-color: var(--accent, #9a744e); background: rgba(160, 122, 79, .12); }
+.book-quiz-option:disabled { cursor: default; opacity: 1; }
+.book-quiz-option.correct { border-color: #668b63; background: rgba(102, 139, 99, .15); }
+.book-quiz-option.incorrect { border-color: #b36b61; background: rgba(179, 107, 97, .13); }
+.book-quiz-explanation { margin: 10px 0 0; padding-left: 12px; border-left: 2px solid var(--accent, #9a744e); color: var(--muted, #777); font-size: .92rem; }
+.book-quiz-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 18px; }
+.book-quiz-score { font-family: Georgia, serif; }
+.quiz-admin-form { margin-bottom: 20px; }
+.quiz-admin-book { margin: 9px 0; padding: 0 12px; border: 1px solid var(--line, rgba(120, 91, 62, .2)); border-radius: 12px; }
+.quiz-admin-book > summary { padding: 12px 2px; cursor: pointer; font-weight: 600; }
+.quiz-admin-book .admin-book-list > div, .quiz-admin-book > div { margin: 8px 0; }
+@media (max-width: 640px) {
+  .book-quiz-section { padding: 16px; margin: 22px 0; }
+  .book-quiz-options { grid-template-columns: 1fr; }
+  .book-quiz-actions { align-items: stretch; flex-direction: column; }
+}
