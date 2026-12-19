@@ -49,7 +49,7 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
         supabase.from('reader_quiz_history').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(30),
         supabase.from('reader_favorite_quotes').select('quote_id, created_at').eq('user_id', userId).order('created_at', { ascending: false }),
         supabase.from('book_reviews').select('id, book_id, rating, review_text, status, created_at').eq('user_id', userId).order('created_at', { ascending: false }),
-        supabase.from('reader_points_ledger').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(50),
+        supabase.from('reader_points_ledger').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
         supabase.rpc('get_reader_leaderboard')
       ])
       if (!active) return
@@ -328,7 +328,7 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
             <article className={visitStreak >= 7 ? 'unlocked' : ''}><span>🔥</span><strong>Неделя в библиотеке</strong><small>Заходи 7 дней подряд</small></article>
           </div>
           <h3>Рейтинг читателей</h3>
-          {leaderboard.length ? <div className="reader-leaderboard">{leaderboard.map(item => <article key={item.position}><strong>#{item.position}</strong><span>{item.avatar_url ? <img src={item.avatar_url} alt="" /> : '📚'}</span><div><b>{item.display_name}</b><small>🔥 {item.current_streak} · {item.total_points} баллов</small></div></article>)}</div> : <p className="account-empty">Рейтинг появится, когда читатели начнут зарабатывать баллы.</p>}
+          {leaderboard.length ? <div className="reader-leaderboard">{leaderboard.map(item => <article key={item.rank_position}><strong>#{item.rank_position}</strong><span>{item.avatar_url ? <img src={item.avatar_url} alt="" /> : '📚'}</span><div><b>{item.display_name}</b><small>🔥 {item.current_streak} · {item.total_points} баллов</small></div></article>)}</div> : <p className="account-empty">Рейтинг появится, когда читатели начнут зарабатывать баллы.</p>}
           <h3>Как получить баллы</h3>
           <p className="account-lead">+10 — за тест подбора книги (один раз в день). +5 — за тест по каждой книге (один раз в день на книгу). +2 — за ежедневное посещение.</p>
           <h3>История баллов</h3>
