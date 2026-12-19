@@ -64,6 +64,15 @@ from book_data d
 where lower(trim(b.title)) = lower(trim(d.title))
   and lower(trim(b.author)) = lower(trim(d.author));
 
+-- Резервное сопоставление для вариантов названия «451° по Фаренгейту» / «451 градус по Фаренгейту».
+update public.books
+set age_rating = '16+',
+    short_synopsis = 'В мире недалёкого будущего книги запрещены, а пожарные вместо тушения пожаров разыскивают и сжигают печатные издания. Гай Монтэг, один из таких пожарных, сначала считает свою работу привычной и правильной, но случайные встречи и события заставляют его усомниться в устройстве общества и задуматься о том, что люди потеряли вместе с книгами.',
+    reading_url = coalesce(nullif(reading_url,''), 'https://www.google.com/search?q=451+градус+по+Фаренгейту+Рэй+Брэдбери+электронная+книга'),
+    purchase_url = coalesce(nullif(purchase_url,''), 'https://www.ozon.ru/search/?text=451+градус+по+Фаренгейту+Рэй+Брэдбери'),
+    audiobook_url = coalesce(nullif(audiobook_url,''), 'https://www.litres.ru/search/?q=451+градус+по+Фаренгейту+Рэй+Брэдбери')
+where title ilike '%451%' and author ilike '%Брэдбери%';
+
 -- Отдельная запись о книге Николая Соболева: сопоставляем по части названия,
 -- чтобы не зависеть от возможной пунктуации в названии в базе.
 update public.books
