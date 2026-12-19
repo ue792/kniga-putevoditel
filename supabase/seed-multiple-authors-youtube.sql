@@ -4,6 +4,19 @@
 
 insert into public.authors (full_name, country, biography, profession, notable_works, interesting_facts)
 select
+  'Николай Соболев',
+  'Россия',
+  'Российский видеоблогер и автор, один из создателей интернет-проектов Rakamakafo и Ready Steady Go. Известен работой на YouTube и книгой о создании и продвижении видеоканала.',
+  'Видеоблогер, автор, медиаперсона.',
+  'YouTube: путь к успеху. Как получать фуры лайков и тонны денег; Новый YouTube. Путь к успеху. Как получать фуры лайков и тонны денег',
+  'Родился в Санкт-Петербурге 18 июня 1993 года; библиографические источники указывают его как одного из трёх авторов книги.'
+where not exists (
+  select 1 from public.authors a
+  where lower(trim(a.full_name)) = lower(trim('Николай Соболев'))
+);
+
+insert into public.authors (full_name, country, biography, profession, notable_works, interesting_facts)
+select
   'Кирилл Жуковский',
   null,
   'Российский автор и соавтор книг о создании и развитии YouTube-каналов. В библиографических каталогах указан среди авторов книги «YouTube: путь к успеху. Как получать фуры лайков и тонны денег», изданной АСТ в 2017 году. Подробные биографические сведения в доступных каталогах ограничены.',
