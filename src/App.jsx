@@ -106,6 +106,7 @@ function App() {
   const [coverBusy, setCoverBusy] = useState(false)
   const [messages, setMessages] = useState([])
 
+  useEffect(() => { setShowSynopsis(false) }, [selectedBook?.id])
   useEffect(() => { localStorage.setItem('kp-theme', theme) }, [theme])
   useEffect(() => { localStorage.setItem('kp-mascot-choice', mascotChoice) }, [mascotChoice])
   useEffect(() => { localStorage.setItem('kp-mascot-name', mascotName) }, [mascotName])
