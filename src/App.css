@@ -1150,15 +1150,13 @@ button, input {
 }
 
 
-/* Этап 1 — небольшие библиотечные украшения главной страницы */
+/* Этап 1 — небольшие библиотечные украшения по краям главной страницы */
 .hero-section {
   isolation: isolate;
 }
 
 .hero-section::before,
-.hero-section::after,
-.hero-art::before,
-.hero-art::after {
+.hero-section::after {
   content: '';
   position: absolute;
   z-index: 0;
@@ -1193,37 +1191,6 @@ button, input {
   transform: rotate(5deg);
 }
 
-.hero-art::before {
-  left: 5%;
-  bottom: 13%;
-  content: '❧';
-  width: auto;
-  height: auto;
-  color: var(--accent);
-  font-family: Georgia, serif;
-  font-size: 46px;
-  opacity: .55;
-  transform: rotate(-18deg);
-}
-
-.hero-art::after {
-  right: 7%;
-  top: 9%;
-  content: '✧';
-  width: auto;
-  height: auto;
-  color: var(--accent);
-  font-family: Georgia, serif;
-  font-size: 28px;
-  opacity: .72;
-}
-
-.hero-content,
-.hero-art > * {
-  position: relative;
-  z-index: 1;
-}
-
 @media (max-width: 850px) {
   .hero-section::before,
   .hero-section::after {
@@ -1233,9 +1200,7 @@ button, input {
 
 @media (max-width: 550px) {
   .hero-section::before,
-  .hero-section::after,
-  .hero-art::before,
-  .hero-art::after {
+  .hero-section::after {
     display: none;
   }
 }
