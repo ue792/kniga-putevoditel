@@ -1426,3 +1426,121 @@ button, input {
 .genre-chip { padding:8px 13px; border:1px solid var(--line); border-radius:30px; background:var(--surface); color:var(--muted); font-size:12px; cursor:pointer; transition:all .2s; }
 .genre-chip:hover,.genre-chip.active { border-color:var(--accent); background:var(--soft); color:var(--accent-dark); }
 @media(max-width:550px) { .quiz-toggle h2 { font-size:30px; } .quiz-toggle-mark { flex-basis:36px; width:36px; height:36px; } }
+
+
+/* Полочка хранителя: лёгкая композиция без карточки и квадратного фона */
+.mascot-shelf-wrap {
+  width:174px;
+  color:var(--text);
+  filter:drop-shadow(0 8px 10px rgba(30,18,10,.16));
+}
+.mascot-shelf {
+  position:relative;
+  padding:0 4px 8px;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  backdrop-filter:none;
+}
+.mascot-shelf-handle {
+  position:absolute;
+  z-index:5;
+  top:4px;
+  left:50%;
+  width:30px;
+  height:24px;
+  padding:0;
+  overflow:hidden;
+  transform:translateX(-50%);
+  border:0;
+  border-radius:20px;
+  background:rgba(48,34,24,.08);
+  color:transparent;
+  font-size:0;
+  cursor:grab;
+  opacity:0;
+  transition:opacity .2s;
+}
+.mascot-shelf-wrap:hover .mascot-shelf-handle,
+.mascot-shelf-handle:focus-visible { opacity:1; color:#f0dfc6; font-size:15px; }
+.mascot-shelf-actions {
+  top:0;
+  right:0;
+  opacity:0;
+  transition:opacity .2s;
+}
+.mascot-shelf-wrap:hover .mascot-shelf-actions,
+.mascot-shelf-actions:focus-within { opacity:1; }
+.mascot-shelf-actions button {
+  border:0;
+  border-radius:50%;
+  background:rgba(48,34,24,.78);
+  color:#f3e5d1;
+  box-shadow:0 2px 7px #0002;
+}
+.mascot-shelf-character {
+  position:relative;
+  z-index:2;
+  display:grid;
+  justify-items:center;
+  width:100%;
+  padding:0 0 2px;
+  border:0;
+  background:transparent;
+  color:var(--text);
+  cursor:pointer;
+}
+.mascot-shelf-character img {
+  display:block;
+  width:156px;
+  height:145px;
+  object-fit:contain;
+  object-position:center bottom;
+  filter:drop-shadow(0 5px 5px rgba(25,15,8,.18));
+}
+.mascot-shelf-character span {
+  position:relative;
+  z-index:4;
+  margin-top:-1px;
+  padding:2px 9px;
+  border-radius:20px;
+  background:color-mix(in srgb,var(--bg) 80%,transparent);
+  color:var(--text);
+  font:600 11px 'Playfair Display',serif;
+}
+.mascot-shelf-books {
+  position:relative;
+  z-index:3;
+  height:0;
+  margin:0;
+  overflow:visible;
+}
+.mascot-shelf-books i { display:none; }
+.mascot-shelf-plank {
+  position:relative;
+  z-index:3;
+  height:12px;
+  margin:0 -4px;
+  border:1px solid #6f4a2d;
+  border-radius:2px 2px 4px 4px;
+  background:linear-gradient(180deg,#c19a6c 0%,#95683f 45%,#674329 100%);
+  box-shadow:0 5px 8px rgba(27,16,8,.24),inset 0 2px 1px rgba(255,235,199,.35);
+}
+.mascot-speech {
+  right:0;
+  bottom:calc(100% + 13px);
+  border-radius:12px 12px 2px 12px;
+}
+.mascot-settings {
+  right:0;
+  bottom:calc(100% + 13px);
+  border-radius:8px;
+  filter:none;
+}
+@media(max-width:600px) {
+  .mascot-shelf-wrap { width:142px; }
+  .mascot-shelf-character img { width:130px; height:122px; }
+  .mascot-shelf-handle { opacity:.45; }
+  .mascot-shelf-actions { opacity:.75; }
+}
