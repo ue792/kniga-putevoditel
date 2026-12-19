@@ -1817,3 +1817,34 @@ button, input {
 .quote-admin-form label { display:grid; gap:7px; color:var(--muted); font-size:12px; }
 .quote-admin-form input,.quote-admin-form select,.quote-admin-form textarea { width:100%; min-width:0; padding:11px 12px; border:1px solid var(--line); border-radius:5px; background:var(--bg); color:var(--text); font:inherit; }
 .quote-admin-form textarea { resize:vertical; }
+
+
+/* Сворачиваемые разделы панели администратора */
+.admin-collapsible {
+  margin: 18px 0 22px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--soft) 38%, transparent);
+  scroll-margin-top: 24px;
+}
+.admin-collapsible > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  color: var(--text);
+  font: 600 17px 'Playfair Display', serif;
+  cursor: pointer;
+  list-style: none;
+}
+.admin-collapsible > summary::-webkit-details-marker { display: none; }
+.admin-collapsible > summary::after {
+  content: '+';
+  color: var(--accent);
+  font: 24px/1 sans-serif;
+}
+.admin-collapsible[open] > summary::after { content: '−'; }
+.admin-collapsible[open] > .admin-book-form { padding: 4px 16px 16px; }
+.admin-collapsible > .admin-book-form { margin-top: 0; }
+.admin-dashboard > .admin-collapsible + h3 { margin-top: 26px; }
