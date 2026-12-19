@@ -54,14 +54,6 @@ from book_data d
 where lower(trim(b.title)) = lower(trim(d.title))
   and lower(trim(b.author)) = lower(trim(d.author));
 
--- Отдельная страховочная привязка для книги Николая Соболева на случай отличий пунктуации.
-update public.books
-set long_synopsis = (
-  select long_synopsis from book_data
-  where title = $$YouTube: Путь к успеху. Как получать фуры лайков и тонны денег$$
-)
-where title ilike 'YouTube:%Путь к успеху%';
-
 select title, author, length(long_synopsis) as synopsis_characters,
        (long_synopsis is not null and length(trim(long_synopsis)) > 0) as has_long_synopsis
 from public.books
