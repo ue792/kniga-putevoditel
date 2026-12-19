@@ -1659,3 +1659,9 @@ button, input {
   .book-resource-links { flex-direction:column; }
   .book-resource-links a { width:100%; }
 }
+
+
+/* Подробный пересказ: отдельный раскрываемый блок с комфортной шириной чтения. */
+.long-synopsis .synopsis-toggle { border-top: 1px solid var(--line); }
+.long-synopsis-content { max-height: 560px; overflow-y: auto; padding-right: 10px; }
+.long-synopsis-content p { line-height: 1.85; white-space: pre-line; }
