@@ -86,15 +86,18 @@ begin
   select coalesce(sum(amount), 0) into v_balance
   from public.reader_points_ledger where user_id = v_user_id;
 
-  select coalesce(count(*), 0)::integer into v_streak
+  select count(*)::integer into v_streak
   from (
-    select distinct (created_at at time zone 'UTC')::date as visit_day
-    from public.reader_points_ledger
-    where user_id = v_user_id and action_type = 'daily_visit'
-      and created_at >= now() - interval '400 days'
-    order by visit_day desc
-  ) visits
-  where visit_day >= current_date - 400;
+    select visit_day,
+      row_number() over (order by visit_day desc) - 1 as day_offset
+    from (
+      select distinct (created_at at time zone 'UTC')::date as visit_day
+      from public.reader_points_ledger
+      where user_id = v_user_id and action_type = 'daily_visit'
+        and created_at >= now() - interval '400 days'
+    ) days
+  ) streak_days
+  where visit_day = current_date - day_offset;
 
   return query select v_balance, v_points, v_streak;
 end;
