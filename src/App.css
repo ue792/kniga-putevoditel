@@ -1630,3 +1630,32 @@ button, input {
 .synopsis-toggle-icon { display:grid; place-items:center; flex:0 0 30px; width:30px; height:30px; border:1px solid var(--line); border-radius:50%; color:var(--accent); font-size:21px; }
 .synopsis-content { padding:0 16px 15px; border-top:1px solid var(--line); }
 .synopsis-content p { margin:13px 0 0; color:var(--muted); line-height:1.8; white-space:pre-line; }
+
+
+/* Этап 3 — просторная страница книги и блок возрастной рекомендации */
+.book-detail-backdrop { padding: clamp(10px, 2.5vw, 36px); }
+.book-detail-modal {
+  width: min(1180px, 100%);
+  max-height: min(94vh, 1120px);
+  padding: clamp(24px, 4vw, 54px);
+  border-radius: 7px 22px 7px 22px;
+}
+.book-detail-layout { grid-template-columns: minmax(230px, 360px) minmax(0, 1fr); gap: clamp(28px, 4vw, 58px); }
+.book-detail-art img, .book-detail-art > .book-cover { max-width: 360px; }
+.book-detail-content h2 { font-size: clamp(32px, 4.2vw, 52px); }
+.book-detail-content { font-size: 15px; }
+.book-detail-description { font-size: 15px; line-height: 1.9; }
+.book-age-rating { display:inline-flex; align-items:center; gap:10px; margin:4px 0 12px; padding:8px 12px; border:1px solid var(--line); border-radius:6px; background:var(--soft); }
+.book-age-rating span { font:700 17px 'Playfair Display',serif; color:var(--accent); }
+.book-age-rating small { color:var(--muted); font-size:11px; }
+.book-resource-links { display:flex; flex-wrap:wrap; gap:10px; margin:24px 0 12px; }
+.book-resource-links a { display:inline-flex; align-items:center; justify-content:center; min-height:42px; padding:10px 15px; text-decoration:none; text-align:center; }
+.book-resource-links .secondary-button { border:1px solid var(--line); border-radius:4px; background:var(--soft); color:var(--text); }
+.synopsis-admin-field input, .synopsis-admin-field select { width:100%; min-height:42px; padding:10px 12px; border:1px solid var(--line); border-radius:5px; background:var(--bg); color:var(--text); font:inherit; }
+@media(max-width:700px) {
+  .book-detail-modal { padding:54px 18px 24px; }
+  .book-detail-layout { grid-template-columns:1fr; gap:22px; }
+  .book-detail-art img, .book-detail-art > .book-cover { width:min(240px,78%); }
+  .book-resource-links { flex-direction:column; }
+  .book-resource-links a { width:100%; }
+}
