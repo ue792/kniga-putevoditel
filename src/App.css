@@ -603,6 +603,27 @@ button, input {
   font-size: 11px;
 }
 
+.footer-credits {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  text-align: right;
+}
+
+.footer-credits > span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.footer-credits small {
+  max-width: 470px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+  opacity: .8;
+}
+
 @media (max-width: 850px) {
   .header {
     flex-wrap: wrap;
