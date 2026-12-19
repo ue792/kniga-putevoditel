@@ -1756,3 +1756,17 @@ button, input {
   .author-detail-layout > img { width: min(220px, 75%); max-height: 260px; margin: 0 auto; }
   .author-admin-dates { grid-template-columns: 1fr; }
 }
+
+
+/* Несколько соавторов в карточке книги */
+.book-authors-list { display: grid; gap: 14px; margin-top: 12px; }
+.book-author-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line, rgba(120, 95, 65, .22)); }
+.book-author-item img { width: 58px; height: 58px; flex: 0 0 58px; border-radius: 50%; object-fit: cover; }
+.book-author-item > div { min-width: 0; }
+.book-author-item > div > button:first-child { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.book-author-item p { margin: 6px 0; }
+.author-multi-select { border: 1px solid var(--line, rgba(120, 95, 65, .3)); border-radius: 12px; padding: 12px; }
+.author-multi-select legend { padding: 0 6px; }
+.author-checkbox-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 14px; max-height: 220px; overflow: auto; }
+.author-checkbox-list label { display: flex; align-items: center; gap: 8px; font-size: .92rem; }
+.author-checkbox-list input { width: auto; }
