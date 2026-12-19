@@ -20,6 +20,12 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
   const [history, setHistory] = useState([])
   const [favoriteQuotes, setFavoriteQuotes] = useState([])
   const [reviews, setReviews] = useState([])
+  const [pointsLedger, setPointsLedger] = useState([])
+  const [pointsBalance, setPointsBalance] = useState(0)
+  const [visitStreak, setVisitStreak] = useState(0)
+  const [adminPointEmail, setAdminPointEmail] = useState('')
+  const [adminPointAmount, setAdminPointAmount] = useState('100')
+  const [adminPointReason, setAdminPointReason] = useState('Награда активному читателю')
   const [newBookId, setNewBookId] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -35,12 +41,14 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
     async function loadAccount() {
       if (!session?.user?.id) return
       const userId = session.user.id
-      const [profileResult, libraryResult, historyResult, quoteResult, reviewResult] = await Promise.all([
+      await supabase.rpc('award_reader_activity', { p_action_type: 'daily_visit', p_book_id: null })
+      const [profileResult, libraryResult, historyResult, quoteResult, reviewResult, pointsResult] = await Promise.all([
         supabase.from('reader_profiles').select('*').eq('user_id', userId).maybeSingle(),
         supabase.from('reader_library').select('*').eq('user_id', userId).order('updated_at', { ascending: false }),
         supabase.from('reader_quiz_history').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(30),
         supabase.from('reader_favorite_quotes').select('quote_id, created_at').eq('user_id', userId).order('created_at', { ascending: false }),
-        supabase.from('book_reviews').select('id, book_id, rating, review_text, status, created_at').eq('user_id', userId).order('created_at', { ascending: false })
+        supabase.from('book_reviews').select('id, book_id, rating, review_text, status, created_at').eq('user_id', userId).order('created_at', { ascending: false }),
+        supabase.from('reader_points_ledger').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(50)
       ])
       if (!active) return
       if (profileResult.data) setProfile({ ...emptyProfile, ...profileResult.data })
@@ -56,6 +64,19 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
         if (active) setFavoriteQuotes((quotes || []).map(quote => ({ ...quote, saved_at: quoteResult.data.find(item => item.quote_id === quote.id)?.created_at })))
       } else setFavoriteQuotes([])
       setReviews(reviewResult.data || [])
+      const ledger = pointsResult.data || []
+      setPointsLedger(ledger)
+      setPointsBalance(ledger.reduce((total, item) => total + Number(item.amount || 0), 0))
+      const visitDays = [...new Set(ledger.filter(item => item.action_type === 'daily_visit').map(item => new Date(item.created_at).toLocaleDateString('en-CA')))].sort().reverse()
+      let streak = 0
+      const today = new Date()
+      for (let i = 0; i < visitDays.length; i++) {
+        const expected = new Date(today)
+        expected.setDate(today.getDate() - i)
+        if (visitDays[i] !== expected.toLocaleDateString('en-CA')) break
+        streak++
+      }
+      setVisitStreak(streak)
     }
     loadAccount()
     return () => { active = false }
@@ -199,6 +220,19 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
     }
   }
 
+  async function adjustReaderPoints(event) {
+    event.preventDefault()
+    const amount = Number(adminPointAmount)
+    if (!adminPointEmail.trim() || !Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 10000 || !adminPointReason.trim()) {
+      setMessage('Проверь почту, сумму от -10000 до 10000 и причину начисления.')
+      return
+    }
+    const { data, error } = await supabase.rpc('admin_adjust_reader_points', { p_user_email: adminPointEmail.trim(), p_amount: amount, p_reason: adminPointReason.trim() })
+    if (error) setMessage('Не удалось изменить баллы: ' + error.message)
+    else setMessage('Баллы изменены. Новый баланс пользователя: ' + data)
+    setAdminPointEmail('')
+  }
+
   async function signOut() {
     const { error } = await supabase.auth.signOut()
     if (error) setMessage('Не удалось выйти: ' + error.message)
@@ -245,6 +279,7 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
           <button className={tab === 'library' ? 'active' : ''} onClick={() => setTab('library')}>Моя библиотека ({library.length})</button>
           <button className={tab === 'favorites' ? 'active' : ''} onClick={() => setTab('favorites')}>Избранное ({library.filter(item => item.is_favorite).length + favoriteQuotes.length})</button>
           <button className={tab === 'history' ? 'active' : ''} onClick={() => setTab('history')}>История тестов</button>
+          <button className={tab === 'points' ? 'active' : ''} onClick={() => setTab('points')}>Баллы и достижения</button>
         </nav>
 
         {tab === 'profile' && <form className="account-form profile-form" onSubmit={saveProfile}>
@@ -277,6 +312,15 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
           <h3>Любимые цитаты</h3>
           {favoriteQuotes.map(quote => <article className="account-quote-row" key={quote.id}><blockquote>«{quote.quote_text}»</blockquote><small>{booksById.get(quote.book_id)?.title || 'Книга'}</small><button className="text-button" type="button" onClick={() => removeFavoriteQuote(quote.id)}>Убрать из избранного</button></article>)}
           {!library.some(item => item.is_favorite) && !favoriteQuotes.length && <p className="account-empty">Здесь будут книги и цитаты, которые ты отметишь сердечком.</p>}
+        </div>}
+
+        {tab === 'points' && <div className="account-library">
+          <div className="reader-gamification-summary"><article><span>✦</span><strong>{pointsBalance}</strong><small>баллов</small></article><article><span>🔥</span><strong>{visitStreak}</strong><small>дней подряд</small></article></div>
+          <h3>Как получить баллы</h3>
+          <p className="account-lead">+10 — за тест подбора книги (один раз в день). +5 — за тест по каждой книге (один раз в день на книгу). +2 — за ежедневное посещение.</p>
+          <h3>История баллов</h3>
+          {pointsLedger.length ? pointsLedger.map(item => <article className="account-history-row" key={item.id}><strong>{item.amount > 0 ? '+' : ''}{item.amount} баллов</strong><small>{item.reason} · {new Date(item.created_at).toLocaleString('ru-RU')}</small></article>) : <p className="account-empty">История появится после первых действий.</p>}
+          {isAdmin && <form className="account-admin-points" onSubmit={adjustReaderPoints}><h3>Управление баллами читателей</h3><p>Введи почту зарегистрированного пользователя. Положительная сумма начисляет баллы, отрицательная — списывает.</p><input type="email" required placeholder="Почта пользователя" value={adminPointEmail} onChange={event => setAdminPointEmail(event.target.value)} /><input type="number" required min="-10000" max="10000" step="1" value={adminPointAmount} onChange={event => setAdminPointAmount(event.target.value)} /><input required maxLength="240" value={adminPointReason} onChange={event => setAdminPointReason(event.target.value)} placeholder="Причина" /><button className="primary-button" type="submit">Изменить баланс →</button></form>}
         </div>}
 
         {tab === 'history' && <div className="account-library">
