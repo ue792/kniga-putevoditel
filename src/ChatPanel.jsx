@@ -131,11 +131,11 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
   const formatTime = value => value ? new Date(value).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''
 
   return (
-    <div className="chat-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
+    <div className="chat-backdrop">
       <section className="chat-modal" role="dialog" aria-modal="true" aria-label="Личные сообщения">
         <header className="chat-header">
           <div><span className="eyebrow">КНИЖНОЕ СООБЩЕСТВО</span><h2>Сообщения</h2></div>
-          <button type="button" className="modal-close" onClick={onClose} aria-label="Закрыть">×</button>
+          <button type="button" className="chat-back-button" onClick={onClose}>← К библиотеке</button>
         </header>
         {!currentUserId ? (
           <div className="chat-login-prompt">
@@ -145,7 +145,8 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
         ) : (
           <>
             {isAdmin && <p className="chat-admin-note">Ты вошла как администратор. Можно найти читателя по нику и написать ему от своего аккаунта.</p>}
-            <div className="chat-layout">
+            <div className={`chat-layout ${selectedId ? "mobile-thread-open" : ""}`}>
+              
               <aside className="chat-sidebar">
                 <form className="chat-search" onSubmit={searchReaders}>
                   <label htmlFor="chat-reader-search">Найти читателя</label>
@@ -165,7 +166,7 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
               <section className="chat-thread">
                 {selectedConversation ? (
                   <>
-                    <div className="chat-thread-heading"><span className="chat-avatar">{selectedConversation.avatar_url ? <img src={selectedConversation.avatar_url} alt="" /> : initials(selectedConversation.display_name)}</span><strong>{selectedConversation.display_name}</strong></div>
+                    <div className="chat-thread-heading"><button type="button" className="chat-mobile-back" onClick={() => setSelectedId("")}>← Диалоги</button><span className="chat-avatar">{selectedConversation.avatar_url ? <img src={selectedConversation.avatar_url} alt="" /> : initials(selectedConversation.display_name)}</span><strong>{selectedConversation.display_name}</strong></div>
                     <div className="chat-messages">
                       {loadingMessages && <p className="chat-empty">Загружаем сообщения…</p>}
                       {!loadingMessages && !messages.length && <p className="chat-empty">Это начало вашей переписки. Напиши первое сообщение!</p>}
