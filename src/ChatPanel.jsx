@@ -5,8 +5,8 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
   const [selectedId, setSelectedId] = useState('')
   const [messages, setMessages] = useState([])
   const [search, setSearch] = useState('')
-  const [searchResults, setSearchResults] = useState([])
-  const [searched, setSearched] = useState(false)
+  const [readers, setReaders] = useState([])
+  const [loadingReaders, setLoadingReaders] = useState(false)
   const [draft, setDraft] = useState('')
   const [status, setStatus] = useState('')
   const [loadingList, setLoadingList] = useState(false)
@@ -31,7 +31,17 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
 
   useEffect(() => {
     loadConversations()
+    loadReaders()
   }, [currentUserId])
+
+  async function loadReaders() {
+    if (!currentUserId) return
+    setLoadingReaders(true)
+    const { data, error } = await supabase.rpc('chat_list_readers')
+    if (error) setStatus('Не удалось загрузить список читателей: ' + error.message)
+    else setReaders(data || [])
+    setLoadingReaders(false)
+  }
 
   useEffect(() => {
     let active = true
@@ -76,20 +86,8 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
     messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages])
 
-  async function searchReaders(event) {
+  function searchReaders(event) {
     event.preventDefault()
-    const term = search.trim()
-    setSearchResults([])
-    if (term.length < 2) {
-      setSearched(false)
-      setStatus('Введи хотя бы две буквы ника.')
-      return
-    }
-    setStatus('')
-    setSearched(true)
-    const { data, error } = await supabase.rpc('chat_search_readers', { p_query: term })
-    if (error) setStatus('Не удалось найти читателей: ' + error.message)
-    else setSearchResults(data || [])
   }
 
   async function openConversation(reader) {
@@ -101,8 +99,6 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
     }
     await loadConversations(data)
     setSelectedId(data)
-    setSearchResults([])
-    setSearched(false)
     setSearch('')
   }
 
@@ -149,10 +145,14 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
               
               <aside className="chat-sidebar">
                 <form className="chat-search" onSubmit={searchReaders}>
-                  <label htmlFor="chat-reader-search">Найти читателя</label>
-                  <div><input id="chat-reader-search" value={search} onChange={event => { setSearch(event.target.value); setSearchResults([]); setSearched(false) }} placeholder="Введи ник…" /><button type="submit">Найти</button></div>
+                  <label htmlFor="chat-reader-search">Все читатели сайта</label>
+                  <div><input id="chat-reader-search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Фильтр по нику…" /><button type="button" onClick={loadReaders} aria-label="Обновить список читателей">↻</button></div>
                 </form>
-                {(searchResults.length > 0 || (searched && !status)) && <div className="chat-search-results"><strong>Результаты поиска</strong>{searchResults.map(reader => <button type="button" key={reader.reader_id} onClick={() => openConversation(reader)}><span className="chat-avatar">{reader.avatar_url ? <img src={reader.avatar_url} alt="" /> : initials(reader.display_name)}</span><span>{reader.display_name}</span><small>Написать</small></button>)}{!searchResults.length && <p className="chat-empty">Никого не найдено. Проверь написание ника.</p>}</div>}
+                <div className="chat-reader-directory">
+                  {loadingReaders && <p className="chat-empty">Загружаем читателей…</p>}
+                  {!loadingReaders && readers.filter(reader => (reader.display_name || '').toLocaleLowerCase('ru-RU').includes(search.trim().toLocaleLowerCase('ru-RU'))).map(reader => <button type="button" key={reader.reader_id} onClick={() => openConversation(reader)}><span className="chat-avatar">{reader.avatar_url ? <img src={reader.avatar_url} alt="" /> : initials(reader.display_name)}</span><span>{reader.display_name}</span><small>Написать</small></button>)}
+                  {!loadingReaders && !readers.some(reader => (reader.display_name || '').toLocaleLowerCase('ru-RU').includes(search.trim().toLocaleLowerCase('ru-RU'))) && <p className="chat-empty">{search.trim() ? 'По этому нику никого не найдено.' : 'Пока нет других зарегистрированных читателей.'}</p>}
+                </div>
                 <div className="chat-conversation-heading"><strong>Мои диалоги</strong><button type="button" onClick={() => loadConversations()} aria-label="Обновить список">↻</button></div>
                 <div className="chat-conversation-list">
                   {conversations.map(conversation => <button type="button" key={conversation.conversation_id} className={selectedId === conversation.conversation_id ? 'active' : ''} onClick={() => setSelectedId(conversation.conversation_id)}>
@@ -160,7 +160,7 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
                     <span className="chat-conversation-copy"><strong>{conversation.display_name}</strong><small>{conversation.last_message || 'Начни общение'}</small></span>
                     <time>{formatTime(conversation.last_message_at)}</time>
                   </button>)}
-                  {!conversations.length && <p className="chat-empty">Пока нет диалогов. Найди читателя по нику, чтобы написать первым.</p>}
+                  {!conversations.length && <p className="chat-empty">Пока нет диалогов. Выбери читателя из списка выше, чтобы написать первым.</p>}
                 </div>
               </aside>
               <section className="chat-thread">
