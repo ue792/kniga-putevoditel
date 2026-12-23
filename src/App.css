@@ -2231,3 +2231,36 @@ button, input {
   .chat-message { max-width:92%; }
   .chat-compose { gap:6px; }
 }
+
+
+/* Список всех зарегистрированных читателей в чате */
+
+.chat-reader-directory {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  max-height: min(34vh, 310px);
+  min-height: 90px;
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+}
+.chat-reader-directory > button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.chat-reader-directory > button:hover { border-color: var(--line); background: var(--soft); }
+.chat-reader-directory > button > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.chat-reader-directory > button small { color: var(--accent-dark); font-size: 11px; white-space: nowrap; }
