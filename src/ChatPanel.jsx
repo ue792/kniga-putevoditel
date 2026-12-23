@@ -6,6 +6,7 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
   const [messages, setMessages] = useState([])
   const [search, setSearch] = useState('')
   const [searchResults, setSearchResults] = useState([])
+  const [searched, setSearched] = useState(false)
   const [draft, setDraft] = useState('')
   const [status, setStatus] = useState('')
   const [loadingList, setLoadingList] = useState(false)
@@ -80,10 +81,12 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
     const term = search.trim()
     setSearchResults([])
     if (term.length < 2) {
+      setSearched(false)
       setStatus('Введи хотя бы две буквы ника.')
       return
     }
     setStatus('')
+    setSearched(true)
     const { data, error } = await supabase.rpc('chat_search_readers', { p_query: term })
     if (error) setStatus('Не удалось найти читателей: ' + error.message)
     else setSearchResults(data || [])
@@ -145,9 +148,9 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
               <aside className="chat-sidebar">
                 <form className="chat-search" onSubmit={searchReaders}>
                   <label htmlFor="chat-reader-search">Найти читателя</label>
-                  <div><input id="chat-reader-search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Введи ник…" /><button type="submit">Найти</button></div>
+                  <div><input id="chat-reader-search" value={search} onChange={event => { setSearch(event.target.value); setSearchResults([]); setSearched(false) }} placeholder="Введи ник…" /><button type="submit">Найти</button></div>
                 </form>
-                {(searchResults.length > 0 || (search.trim().length >= 2 && status === '')) && <div className="chat-search-results"><strong>Результаты поиска</strong>{searchResults.map(reader => <button type="button" key={reader.reader_id} onClick={() => openConversation(reader)}><span className="chat-avatar">{reader.avatar_url ? <img src={reader.avatar_url} alt="" /> : initials(reader.display_name)}</span><span>{reader.display_name}</span><small>Написать</small></button>)}{!searchResults.length && <p className="chat-empty">Никого не найдено. Проверь написание ника.</p>}</div>}
+                {(searchResults.length > 0 || (searched && !status)) && <div className="chat-search-results"><strong>Результаты поиска</strong>{searchResults.map(reader => <button type="button" key={reader.reader_id} onClick={() => openConversation(reader)}><span className="chat-avatar">{reader.avatar_url ? <img src={reader.avatar_url} alt="" /> : initials(reader.display_name)}</span><span>{reader.display_name}</span><small>Написать</small></button>)}{!searchResults.length && <p className="chat-empty">Никого не найдено. Проверь написание ника.</p>}</div>}
                 <div className="chat-conversation-heading"><strong>Мои диалоги</strong><button type="button" onClick={() => loadConversations()} aria-label="Обновить список">↻</button></div>
                 <div className="chat-conversation-list">
                   {conversations.map(conversation => <button type="button" key={conversation.conversation_id} className={selectedId === conversation.conversation_id ? 'active' : ''} onClick={() => setSelectedId(conversation.conversation_id)}>
