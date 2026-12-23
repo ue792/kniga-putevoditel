@@ -52,7 +52,7 @@ declare
   v_balance bigint;
 begin
   if v_admin is null or not exists (
-    select 1 from public.admin_users where user_id = v_admin
+    select 1 from public.admin_users as admins where admins.user_id = v_admin
   ) then
     raise exception 'Недостаточно прав.';
   end if;
