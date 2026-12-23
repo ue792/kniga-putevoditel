@@ -2301,3 +2301,54 @@ button, input {
   transition: transform .2s ease, background .2s ease;
 }
 .catalog-toggle:hover .catalog-toggle-mark { transform: scale(1.06); background: var(--surface); }
+
+
+/* Личные книги читателя */
+.account-custom-book-toggle {
+  justify-self: start;
+  padding: 8px 0;
+  text-align: left;
+}
+.account-custom-book-form {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--soft);
+}
+.account-custom-book-form > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.account-custom-book-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.account-custom-book-form input,
+.account-custom-book-form textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  padding: 11px 12px;
+  font: inherit;
+  font-size: 13px;
+}
+.account-custom-book-form textarea { resize: vertical; }
+.account-custom-book-form .primary-button {
+  justify-content: center;
+  border: 0;
+  cursor: pointer;
+}
+.account-custom-book-form .primary-button:disabled { opacity: .55; cursor: wait; }
+.account-book-custom-label {
+  color: var(--accent-dark);
+  font-size: 10px;
+}
