@@ -272,7 +272,7 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
     const pageCount = customBookForm.page_count.trim() ? Number(customBookForm.page_count) : null
     const publishedYear = customBookForm.published_year.trim() ? Number(customBookForm.published_year) : null
     if (pageCount !== null && (!Number.isInteger(pageCount) || pageCount < 1 || pageCount > 100000)) { setMessage('Проверь количество страниц.'); return }
-    if (publishedYear !== null && (!Number.isInteger(publishedYear) || publishedYear < 0 || publishedYear > 3000)) { setMessage('Проверь год издания.'); return }
+    if (publishedYear !== null && (!Number.isInteger(publishedYear) || publishedYear < 1 || publishedYear > 3000)) { setMessage('Проверь год издания.'); return }
     setCustomBookBusy(true)
     const { data, error } = await supabase.from('reader_custom_books').insert({
       user_id: session.user.id, title, author,
@@ -410,7 +410,7 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
             <div className="profile-settings-grid">
               <label>Жанр<input maxLength={80} value={customBookForm.category} onChange={event => setCustomBookForm(current => ({ ...current, category: event.target.value }))} placeholder="Например, фэнтези" /></label>
               <label>Количество страниц<input type="number" min="1" max="100000" value={customBookForm.page_count} onChange={event => setCustomBookForm(current => ({ ...current, page_count: event.target.value }))} placeholder="Например, 320" /></label>
-              <label>Год издания<input type="number" min="0" max="3000" value={customBookForm.published_year} onChange={event => setCustomBookForm(current => ({ ...current, published_year: event.target.value }))} placeholder="Например, 2024" /></label>
+              <label>Год издания<input type="number" min="1" max="3000" value={customBookForm.published_year} onChange={event => setCustomBookForm(current => ({ ...current, published_year: event.target.value }))} placeholder="Например, 2024" /></label>
               <label>Ссылка на обложку<input type="url" value={customBookForm.cover_url} onChange={event => setCustomBookForm(current => ({ ...current, cover_url: event.target.value }))} placeholder="https://…" /></label>
             </div>
             <label>Описание (необязательно)<textarea rows="3" maxLength={2000} value={customBookForm.description} onChange={event => setCustomBookForm(current => ({ ...current, description: event.target.value }))} placeholder="Коротко о книге…" /></label>
@@ -418,7 +418,7 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
           </form>}
           {listedBooks.length ? listedBooks.map(item => <article className="account-book-row" key={item.book_id}>
             <div className="account-book-cover">{item.book.cover_url ? <img src={item.book.cover_url} alt="" /> : <span>К</span>}</div>
-            <div className="account-book-main"><strong>{item.book.title}</strong><small>{item.book.author}</small><select value={item.reading_status} onChange={event => updateBookStatus(item, event.target.value)}><option value="want_to_read">Хочу прочитать</option><option value="reading">Читаю сейчас</option><option value="read">Прочитано</option></select></div>
+            <div className="account-book-main"><strong>{item.book.title}</strong><small>{item.book.author}</small>{item.is_custom && <small className="account-book-custom-label">Твоя личная книга</small>}{(item.book.category || item.book.page_count || item.book.published_year) && <small>{[item.book.category, item.book.page_count ? item.book.page_count + ' стр.' : '', item.book.published_year || ''].filter(Boolean).join(' · ')}</small>}<select value={item.reading_status} onChange={event => updateBookStatus(item, event.target.value)}><option value="want_to_read">Хочу прочитать</option><option value="reading">Читаю сейчас</option><option value="read">Прочитано</option></select></div>
             <div className="account-book-actions"><button type="button" onClick={() => toggleBookFavorite(item)}>{item.is_favorite ? '♥' : '♡'}</button><button type="button" onClick={() => removeBook(item)} aria-label="Убрать книгу">×</button></div>
           </article>) : <p className="account-empty">Пока полка пуста. Добавь первую книгу из списка выше.</p>}
         </div>}
