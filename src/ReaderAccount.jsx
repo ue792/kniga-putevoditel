@@ -124,8 +124,15 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
           emailRedirectTo: window.location.origin
         }
       })
-      if (error) setMessage('Не удалось создать аккаунт: ' + error.message)
-      else if (data.session) setMessage('Аккаунт создан! Добро пожаловать в библиотеку.')
+      if (error) {
+        const waitMatch = error.message?.match(/after (\d+) seconds?/i)
+        if (error.code === 'over_email_send_rate_limit' || waitMatch) {
+          const seconds = waitMatch ? Number(waitMatch[1]) : 60
+          setMessage(`Защитная пауза Supabase: подожди ещё примерно ${seconds} сек. и нажми «Создать аккаунт» один раз. Это ограничение отправки письма, а не ошибка сайта.`)
+        } else {
+          setMessage('Не удалось создать аккаунт: ' + error.message)
+        }
+      } else if (data.session) setMessage('Аккаунт создан! Добро пожаловать в библиотеку.')
       else setMessage('Почти готово! Проверь почту и подтверди регистрацию по ссылке из письма.')
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
