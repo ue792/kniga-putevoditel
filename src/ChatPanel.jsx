@@ -78,6 +78,7 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
   async function searchReaders(event) {
     event.preventDefault()
     const term = search.trim()
+    setSearchResults([])
     if (term.length < 2) {
       setStatus('Введи хотя бы две буквы ника.')
       return
@@ -146,7 +147,7 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
                   <label htmlFor="chat-reader-search">Найти читателя</label>
                   <div><input id="chat-reader-search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Введи ник…" /><button type="submit">Найти</button></div>
                 </form>
-                {searchResults.length > 0 && <div className="chat-search-results"><strong>Результаты поиска</strong>{searchResults.map(reader => <button type="button" key={reader.reader_id} onClick={() => openConversation(reader)}><span className="chat-avatar">{reader.avatar_url ? <img src={reader.avatar_url} alt="" /> : initials(reader.display_name)}</span><span>{reader.display_name}</span><small>Написать</small></button>)}</div>}
+                {(searchResults.length > 0 || (search.trim().length >= 2 && status === '')) && <div className="chat-search-results"><strong>Результаты поиска</strong>{searchResults.map(reader => <button type="button" key={reader.reader_id} onClick={() => openConversation(reader)}><span className="chat-avatar">{reader.avatar_url ? <img src={reader.avatar_url} alt="" /> : initials(reader.display_name)}</span><span>{reader.display_name}</span><small>Написать</small></button>)}{!searchResults.length && <p className="chat-empty">Никого не найдено. Проверь написание ника.</p>}</div>}
                 <div className="chat-conversation-heading"><strong>Мои диалоги</strong><button type="button" onClick={() => loadConversations()} aria-label="Обновить список">↻</button></div>
                 <div className="chat-conversation-list">
                   {conversations.map(conversation => <button type="button" key={conversation.conversation_id} className={selectedId === conversation.conversation_id ? 'active' : ''} onClick={() => setSelectedId(conversation.conversation_id)}>
