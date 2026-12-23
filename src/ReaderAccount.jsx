@@ -25,6 +25,8 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
   const [visitStreak, setVisitStreak] = useState(0)
   const [leaderboard, setLeaderboard] = useState([])
   const [adminPointEmail, setAdminPointEmail] = useState('')
+  const [adminReaders, setAdminReaders] = useState([])
+  const [adminReaderSearch, setAdminReaderSearch] = useState('')
   const [adminPointAmount, setAdminPointAmount] = useState('100')
   const [adminPointReason, setAdminPointReason] = useState('Награда активному читателю')
   const [newBookId, setNewBookId] = useState('')
@@ -36,6 +38,19 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
   const [repeatPassword, setRepeatPassword] = useState('')
 
   const booksById = useMemo(() => new Map(books.map(book => [book.id, book])), [books])
+
+  useEffect(() => {
+    let active = true
+    async function loadAdminReaders() {
+      if (!isAdmin || !session?.user?.id) return
+      const { data, error } = await supabase.rpc('admin_list_readers')
+      if (!active) return
+      if (error) setMessage('Не удалось загрузить список пользователей: ' + error.message)
+      else setAdminReaders(data || [])
+    }
+    loadAdminReaders()
+    return () => { active = false }
+  }, [isAdmin, session?.user?.id, supabase])
 
   useEffect(() => {
     let active = true
@@ -236,6 +251,26 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
     setAdminPointEmail('')
   }
 
+  async function adjustReaderById(event, readerId) {
+    event.preventDefault()
+    const amount = Number(adminPointAmount)
+    if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 10000 || !adminPointReason.trim()) {
+      setMessage('Укажи целое число от -10000 до 10000 и причину.')
+      return
+    }
+    const { data, error } = await supabase.rpc('admin_adjust_reader_points_by_id', {
+      p_user_id: readerId,
+      p_amount: amount,
+      p_reason: adminPointReason.trim()
+    })
+    if (error) setMessage('Не удалось изменить баллы: ' + error.message)
+    else {
+      setMessage('Баллы изменены. Новый баланс: ' + data)
+      const { data: readers } = await supabase.rpc('admin_list_readers')
+      if (readers) setAdminReaders(readers)
+    }
+  }
+
   async function signOut() {
     const { error } = await supabase.auth.signOut()
     if (error) setMessage('Не удалось выйти: ' + error.message)
@@ -333,7 +368,26 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
           <p className="account-lead">+10 — за тест подбора книги (один раз в день). +5 — за тест по каждой книге (один раз в день на книгу). +2 — за ежедневное посещение.</p>
           <h3>История баллов</h3>
           {pointsLedger.length ? pointsLedger.map(item => <article className="account-history-row" key={item.id}><strong>{item.amount > 0 ? '+' : ''}{item.amount} баллов</strong><small>{item.reason} · {new Date(item.created_at).toLocaleString('ru-RU')}</small></article>) : <p className="account-empty">История появится после первых действий.</p>}
-          {isAdmin && <form className="account-admin-points" onSubmit={adjustReaderPoints}><h3>Управление баллами читателей</h3><p>Введи почту зарегистрированного пользователя. Положительная сумма начисляет баллы, отрицательная — списывает.</p><input type="email" required placeholder="Почта пользователя" value={adminPointEmail} onChange={event => setAdminPointEmail(event.target.value)} /><input type="number" required min="-10000" max="10000" step="1" value={adminPointAmount} onChange={event => setAdminPointAmount(event.target.value)} /><input required maxLength="240" value={adminPointReason} onChange={event => setAdminPointReason(event.target.value)} placeholder="Причина" /><button className="primary-button" type="submit">Изменить баланс →</button></form>}
+          {isAdmin && <section className="account-admin-points">
+            <h3>Пользователи сайта</h3>
+            <p>Здесь видны только никнеймы и балансы. Почты других читателей не отображаются.</p>
+            <input type="search" value={adminReaderSearch} onChange={event => setAdminReaderSearch(event.target.value)} placeholder="Найти по никнейму…" />
+            <input type="number" min="-10000" max="10000" step="1" value={adminPointAmount} onChange={event => setAdminPointAmount(event.target.value)} placeholder="Баллы: например, 100 или -20" />
+            <input maxLength="240" value={adminPointReason} onChange={event => setAdminPointReason(event.target.value)} placeholder="Причина начисления или списания" />
+            <div className="admin-reader-list">
+              {adminReaders.filter(reader => (reader.display_name || '').toLocaleLowerCase().includes(adminReaderSearch.trim().toLocaleLowerCase())).map(reader => <article className="admin-reader-row" key={reader.user_id}>
+                <div className="admin-reader-identity">
+                  {reader.avatar_url ? <img src={reader.avatar_url} alt="" /> : <span>📚</span>}
+                  <div><strong>{reader.display_name}</strong><small>В библиотеке с {new Date(reader.joined_at).toLocaleDateString('ru-RU')} · {reader.total_points} баллов</small></div>
+                </div>
+                <form onSubmit={event => adjustReaderById(event, reader.user_id)}>
+                  <button className="primary-button" type="submit" disabled={!Number.isInteger(Number(adminPointAmount)) || Number(adminPointAmount) === 0}>Применить</button>
+                </form>
+              </article>)}
+              {!adminReaders.length && <p className="account-empty">Пользователи пока не загрузились или список пуст.</p>}
+              {adminReaders.length > 0 && !adminReaders.some(reader => (reader.display_name || '').toLocaleLowerCase().includes(adminReaderSearch.trim().toLocaleLowerCase())) && <p className="account-empty">По этому нику никого не найдено.</p>}
+            </div>
+          </section>}
         </div>}
 
         {tab === 'history' && <div className="account-library">
