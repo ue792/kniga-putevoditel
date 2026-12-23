@@ -17,6 +17,10 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
   const [newName, setNewName] = useState('')
   const [profile, setProfile] = useState(emptyProfile)
   const [library, setLibrary] = useState([])
+  const [customBooks, setCustomBooks] = useState([])
+  const [showCustomBookForm, setShowCustomBookForm] = useState(false)
+  const [customBookBusy, setCustomBookBusy] = useState(false)
+  const [customBookForm, setCustomBookForm] = useState({ title: '', author: '', category: '', cover_url: '', page_count: '', published_year: '', description: '' })
   const [history, setHistory] = useState([])
   const [favoriteQuotes, setFavoriteQuotes] = useState([])
   const [reviews, setReviews] = useState([])
@@ -58,9 +62,10 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
       if (!session?.user?.id) return
       const userId = session.user.id
       await supabase.rpc('award_reader_activity', { p_action_type: 'daily_visit', p_book_id: null })
-      const [profileResult, libraryResult, historyResult, quoteResult, reviewResult, pointsResult, leaderboardResult] = await Promise.all([
+      const [profileResult, libraryResult, customBooksResult, historyResult, quoteResult, reviewResult, pointsResult, leaderboardResult] = await Promise.all([
         supabase.from('reader_profiles').select('*').eq('user_id', userId).maybeSingle(),
         supabase.from('reader_library').select('*').eq('user_id', userId).order('updated_at', { ascending: false }),
+        supabase.from('reader_custom_books').select('*').eq('user_id', userId).order('updated_at', { ascending: false }),
         supabase.from('reader_quiz_history').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(30),
         supabase.from('reader_favorite_quotes').select('quote_id, created_at').eq('user_id', userId).order('created_at', { ascending: false }),
         supabase.from('book_reviews').select('id, book_id, rating, review_text, status, created_at').eq('user_id', userId).order('created_at', { ascending: false }),
@@ -72,6 +77,8 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
       else setProfile({ ...emptyProfile, display_name: session.user.user_metadata?.display_name || session.user.email?.split('@')[0] || 'Читатель' })
       if (libraryResult.error) setMessage('Не удалось загрузить личную библиотеку. Проверь, выполнен ли SQL этапа 7.')
       else setLibrary(libraryResult.data || [])
+      if (!customBooksResult.error) setCustomBooks(customBooksResult.data || [])
+      else setMessage('Не удалось загрузить собственные книги: ' + customBooksResult.error.message)
       if (historyResult.error && !message) setMessage('История тестов пока недоступна. Возможно, SQL этапа 7 ещё не запускался.')
       else setHistory(historyResult.data || [])
       if (quoteResult.error) setFavoriteQuotes([])
@@ -209,18 +216,26 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
     }
   }
 
-  async function updateBookStatus(bookId, reading_status) {
-    const { data, error } = await supabase.from('reader_library')
-      .update({ reading_status, updated_at: new Date().toISOString() })
-      .eq('user_id', session.user.id).eq('book_id', bookId).select().single()
+  async function updateBookStatus(item, reading_status) {
+    if (item.is_custom) {
+      const { data, error } = await supabase.from('reader_custom_books').update({ reading_status, updated_at: new Date().toISOString() }).eq('user_id', session.user.id).eq('id', item.custom_book_id).select().single()
+      if (error) setMessage('Не удалось обновить статус книги: ' + error.message)
+      else setCustomBooks(current => current.map(book => book.id === item.custom_book_id ? data : book))
+      return
+    }
+    const { data, error } = await supabase.from('reader_library').update({ reading_status, updated_at: new Date().toISOString() }).eq('user_id', session.user.id).eq('book_id', item.book_id).select().single()
     if (error) setMessage('Не удалось обновить статус книги: ' + error.message)
-    else setLibrary(current => current.map(item => item.book_id === bookId ? data : item))
+    else setLibrary(current => current.map(row => row.book_id === item.book_id ? data : row))
   }
 
   async function toggleBookFavorite(item) {
-    const { data, error } = await supabase.from('reader_library')
-      .update({ is_favorite: !item.is_favorite, updated_at: new Date().toISOString() })
-      .eq('user_id', session.user.id).eq('book_id', item.book_id).select().single()
+    if (item.is_custom) {
+      const { data, error } = await supabase.from('reader_custom_books').update({ is_favorite: !item.is_favorite, updated_at: new Date().toISOString() }).eq('user_id', session.user.id).eq('id', item.custom_book_id).select().single()
+      if (error) setMessage('Не удалось изменить избранное: ' + error.message)
+      else setCustomBooks(current => current.map(book => book.id === item.custom_book_id ? data : book))
+      return
+    }
+    const { data, error } = await supabase.from('reader_library').update({ is_favorite: !item.is_favorite, updated_at: new Date().toISOString() }).eq('user_id', session.user.id).eq('book_id', item.book_id).select().single()
     if (error) setMessage('Не удалось изменить избранное: ' + error.message)
     else {
       setLibrary(current => current.map(row => row.book_id === item.book_id ? data : row))
@@ -228,11 +243,51 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
     }
   }
 
-  async function removeBook(bookId) {
-    const { error } = await supabase.from('reader_library').delete()
-      .eq('user_id', session.user.id).eq('book_id', bookId)
+  async function removeBook(item) {
+    if (item.is_custom) {
+      const { error } = await supabase.from('reader_custom_books').delete().eq('user_id', session.user.id).eq('id', item.custom_book_id)
+      if (error) setMessage('Не удалось удалить свою книгу: ' + error.message)
+      else setCustomBooks(current => current.filter(book => book.id !== item.custom_book_id))
+      return
+    }
+    const { error } = await supabase.from('reader_library').delete().eq('user_id', session.user.id).eq('book_id', item.book_id)
     if (error) setMessage('Не удалось удалить книгу: ' + error.message)
-    else setLibrary(current => current.filter(item => item.book_id !== bookId))
+    else setLibrary(current => current.filter(row => row.book_id !== item.book_id))
+  }
+
+  async function createCustomBook(event) {
+    event.preventDefault()
+    if (customBookBusy) return
+    const title = customBookForm.title.trim()
+    const author = customBookForm.author.trim()
+    if (!title || !author) { setMessage('Укажи название книги и автора.'); return }
+    let coverUrl = ''
+    if (customBookForm.cover_url.trim()) {
+      try {
+        const parsed = new URL(customBookForm.cover_url.trim())
+        if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('protocol')
+        coverUrl = parsed.href
+      } catch { setMessage('Ссылка на обложку должна начинаться с https:// или http://.'); return }
+    }
+    const pageCount = customBookForm.page_count.trim() ? Number(customBookForm.page_count) : null
+    const publishedYear = customBookForm.published_year.trim() ? Number(customBookForm.published_year) : null
+    if (pageCount !== null && (!Number.isInteger(pageCount) || pageCount < 1 || pageCount > 100000)) { setMessage('Проверь количество страниц.'); return }
+    if (publishedYear !== null && (!Number.isInteger(publishedYear) || publishedYear < 0 || publishedYear > 3000)) { setMessage('Проверь год издания.'); return }
+    setCustomBookBusy(true)
+    const { data, error } = await supabase.from('reader_custom_books').insert({
+      user_id: session.user.id, title, author,
+      category: customBookForm.category.trim(), cover_url: coverUrl,
+      page_count: pageCount, published_year: publishedYear,
+      description: customBookForm.description.trim(), reading_status: 'want_to_read'
+    }).select().single()
+    if (error) setMessage('Не удалось добавить свою книгу: ' + error.message)
+    else {
+      setCustomBooks(current => [data, ...current])
+      setCustomBookForm({ title: '', author: '', category: '', cover_url: '', page_count: '', published_year: '', description: '' })
+      setShowCustomBookForm(false)
+      setMessage('Твоя книга добавлена в личную библиотеку. В общий каталог она не попадёт.')
+    }
+    setCustomBookBusy(false)
   }
 
   async function removeFavoriteQuote(quoteId) {
@@ -306,7 +361,10 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
     )
   }
 
-  const listedBooks = library.map(item => ({ ...item, book: booksById.get(item.book_id) })).filter(item => item.book)
+  const listedBooks = [
+    ...library.map(item => ({ ...item, book: booksById.get(item.book_id), is_custom: false })),
+    ...customBooks.map(book => ({ ...book, book_id: 'custom:' + book.id, custom_book_id: book.id, is_custom: true, book }))
+  ].filter(item => item.book)
   const statusLabels = { want_to_read: 'Хочу прочитать', reading: 'Читаю сейчас', read: 'Прочитано' }
 
   return (
@@ -321,8 +379,8 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
         </div>
         <nav className="account-tabs">
           <button className={tab === 'profile' ? 'active' : ''} onClick={() => setTab('profile')}>Профиль</button>
-          <button className={tab === 'library' ? 'active' : ''} onClick={() => setTab('library')}>Моя библиотека ({library.length})</button>
-          <button className={tab === 'favorites' ? 'active' : ''} onClick={() => setTab('favorites')}>Избранное ({library.filter(item => item.is_favorite).length + favoriteQuotes.length})</button>
+          <button className={tab === 'library' ? 'active' : ''} onClick={() => setTab('library')}>Моя библиотека ({listedBooks.length})</button>
+          <button className={tab === 'favorites' ? 'active' : ''} onClick={() => setTab('favorites')}>Избранное ({listedBooks.filter(item => item.is_favorite).length + favoriteQuotes.length})</button>
           <button className={tab === 'history' ? 'active' : ''} onClick={() => setTab('history')}>История тестов</button>
           <button className={tab === 'points' ? 'active' : ''} onClick={() => setTab('points')}>Баллы и достижения</button>
         </nav>
@@ -344,10 +402,24 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
 
         {tab === 'library' && <div className="account-library">
           <div className="account-add-book"><select value={newBookId} onChange={event => setNewBookId(event.target.value)}><option value="">Выбери книгу для своей полки</option>{books.filter(book => !library.some(item => item.book_id === book.id)).map(book => <option key={book.id} value={book.id}>{book.title} — {book.author}</option>)}</select><button className="primary-button" type="button" disabled={!newBookId} onClick={addBookToLibrary}>Добавить</button></div>
+          <button className="text-button account-custom-book-toggle" type="button" onClick={() => setShowCustomBookForm(value => !value)}>{showCustomBookForm ? '− Скрыть форму' : '+ Добавить свою книгу, которой нет в каталоге'}</button>
+          {showCustomBookForm && <form className="account-custom-book-form" onSubmit={createCustomBook}>
+            <p>Эта книга будет видна только в твоей личной библиотеке и не появится в общем каталоге.</p>
+            <label>Название книги *<input required maxLength={180} value={customBookForm.title} onChange={event => setCustomBookForm(current => ({ ...current, title: event.target.value }))} placeholder="Например, название книги" /></label>
+            <label>Автор *<input required maxLength={160} value={customBookForm.author} onChange={event => setCustomBookForm(current => ({ ...current, author: event.target.value }))} placeholder="Имя автора" /></label>
+            <div className="profile-settings-grid">
+              <label>Жанр<input maxLength={80} value={customBookForm.category} onChange={event => setCustomBookForm(current => ({ ...current, category: event.target.value }))} placeholder="Например, фэнтези" /></label>
+              <label>Количество страниц<input type="number" min="1" max="100000" value={customBookForm.page_count} onChange={event => setCustomBookForm(current => ({ ...current, page_count: event.target.value }))} placeholder="Например, 320" /></label>
+              <label>Год издания<input type="number" min="0" max="3000" value={customBookForm.published_year} onChange={event => setCustomBookForm(current => ({ ...current, published_year: event.target.value }))} placeholder="Например, 2024" /></label>
+              <label>Ссылка на обложку<input type="url" value={customBookForm.cover_url} onChange={event => setCustomBookForm(current => ({ ...current, cover_url: event.target.value }))} placeholder="https://…" /></label>
+            </div>
+            <label>Описание (необязательно)<textarea rows="3" maxLength={2000} value={customBookForm.description} onChange={event => setCustomBookForm(current => ({ ...current, description: event.target.value }))} placeholder="Коротко о книге…" /></label>
+            <button className="primary-button" type="submit" disabled={customBookBusy}>{customBookBusy ? 'Добавляем…' : 'Добавить в мою библиотеку →'}</button>
+          </form>}
           {listedBooks.length ? listedBooks.map(item => <article className="account-book-row" key={item.book_id}>
             <div className="account-book-cover">{item.book.cover_url ? <img src={item.book.cover_url} alt="" /> : <span>К</span>}</div>
-            <div className="account-book-main"><strong>{item.book.title}</strong><small>{item.book.author}</small><select value={item.reading_status} onChange={event => updateBookStatus(item.book_id, event.target.value)}><option value="want_to_read">Хочу прочитать</option><option value="reading">Читаю сейчас</option><option value="read">Прочитано</option></select></div>
-            <div className="account-book-actions"><button type="button" onClick={() => toggleBookFavorite(item)}>{item.is_favorite ? '♥' : '♡'}</button><button type="button" onClick={() => removeBook(item.book_id)} aria-label="Убрать книгу">×</button></div>
+            <div className="account-book-main"><strong>{item.book.title}</strong><small>{item.book.author}</small><select value={item.reading_status} onChange={event => updateBookStatus(item, event.target.value)}><option value="want_to_read">Хочу прочитать</option><option value="reading">Читаю сейчас</option><option value="read">Прочитано</option></select></div>
+            <div className="account-book-actions"><button type="button" onClick={() => toggleBookFavorite(item)}>{item.is_favorite ? '♥' : '♡'}</button><button type="button" onClick={() => removeBook(item)} aria-label="Убрать книгу">×</button></div>
           </article>) : <p className="account-empty">Пока полка пуста. Добавь первую книгу из списка выше.</p>}
         </div>}
 
@@ -356,7 +428,7 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
           {listedBooks.filter(item => item.is_favorite).map(item => <article className="account-book-row" key={item.book_id}><div className="account-book-cover">{item.book.cover_url ? <img src={item.book.cover_url} alt="" /> : <span>К</span>}</div><div className="account-book-main"><strong>{item.book.title}</strong><small>{item.book.author}</small><span>{statusLabels[item.reading_status]}</span></div><button className="text-button" type="button" onClick={() => toggleBookFavorite(item)}>Убрать ♥</button></article>)}
           <h3>Любимые цитаты</h3>
           {favoriteQuotes.map(quote => <article className="account-quote-row" key={quote.id}><blockquote>«{quote.quote_text}»</blockquote><small>{booksById.get(quote.book_id)?.title || 'Книга'}</small><button className="text-button" type="button" onClick={() => removeFavoriteQuote(quote.id)}>Убрать из избранного</button></article>)}
-          {!library.some(item => item.is_favorite) && !favoriteQuotes.length && <p className="account-empty">Здесь будут книги и цитаты, которые ты отметишь сердечком.</p>}
+          {!listedBooks.some(item => item.is_favorite) && !favoriteQuotes.length && <p className="account-empty">Здесь будут книги и цитаты, которые ты отметишь сердечком.</p>}
         </div>}
 
         {tab === 'points' && <div className="account-library">
@@ -365,7 +437,7 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
           <div className="reader-achievements">
             <article className={history.length >= 1 ? 'unlocked' : ''}><span>📖</span><strong>Первый шаг</strong><small>Пройди любой тест</small></article>
             <article className={history.length >= 10 ? 'unlocked' : ''}><span>🧠</span><strong>Знаток историй</strong><small>Пройди 10 тестов</small></article>
-            <article className={library.filter(item => item.reading_status === 'read').length >= 5 ? 'unlocked' : ''}><span>🏅</span><strong>Книжный марафон</strong><small>Отметь 5 прочитанных книг</small></article>
+            <article className={listedBooks.filter(item => item.reading_status === 'read').length >= 5 ? 'unlocked' : ''}><span>🏅</span><strong>Книжный марафон</strong><small>Отметь 5 прочитанных книг</small></article>
             <article className={pointsBalance >= 100 ? 'unlocked' : ''}><span>✨</span><strong>Коллекционер</strong><small>Набери 100 баллов</small></article>
             <article className={visitStreak >= 7 ? 'unlocked' : ''}><span>🔥</span><strong>Неделя в библиотеке</strong><small>Заходи 7 дней подряд</small></article>
           </div>
