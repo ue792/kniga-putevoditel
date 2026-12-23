@@ -1,0 +1,186 @@
+import { useEffect, useRef, useState } from 'react'
+
+export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin }) {
+  const [conversations, setConversations] = useState([])
+  const [selectedId, setSelectedId] = useState('')
+  const [messages, setMessages] = useState([])
+  const [search, setSearch] = useState('')
+  const [searchResults, setSearchResults] = useState([])
+  const [draft, setDraft] = useState('')
+  const [status, setStatus] = useState('')
+  const [loadingList, setLoadingList] = useState(false)
+  const [loadingMessages, setLoadingMessages] = useState(false)
+  const [sending, setSending] = useState(false)
+  const messageEndRef = useRef(null)
+  const currentUserId = session?.user?.id
+
+  async function loadConversations(preferredId = '') {
+    if (!currentUserId) return
+    setLoadingList(true)
+    const { data, error } = await supabase.rpc('chat_list_conversations')
+    if (error) setStatus('Не удалось загрузить диалоги: ' + error.message)
+    else {
+      const rows = data || []
+      setConversations(rows)
+      if (preferredId) setSelectedId(preferredId)
+      else if (!selectedId && rows.length) setSelectedId(rows[0].conversation_id)
+    }
+    setLoadingList(false)
+  }
+
+  useEffect(() => {
+    loadConversations()
+  }, [currentUserId])
+
+  useEffect(() => {
+    let active = true
+    async function loadMessages() {
+      if (!selectedId || !currentUserId) {
+        setMessages([])
+        return
+      }
+      setLoadingMessages(true)
+      const { data, error } = await supabase
+        .from('chat_messages')
+        .select('id, conversation_id, sender_id, body, created_at')
+        .eq('conversation_id', selectedId)
+        .order('created_at', { ascending: true })
+      if (!active) return
+      if (error) setStatus('Не удалось загрузить сообщения: ' + error.message)
+      else setMessages(data || [])
+      setLoadingMessages(false)
+    }
+    loadMessages()
+    return () => { active = false }
+  }, [selectedId, currentUserId])
+
+  useEffect(() => {
+    if (!selectedId) return undefined
+    const channel = supabase
+      .channel('chat-messages-' + selectedId)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'chat_messages',
+        filter: 'conversation_id=eq.' + selectedId
+      }, payload => {
+        setMessages(current => current.some(item => item.id === payload.new.id) ? current : [...current, payload.new])
+        loadConversations(selectedId)
+      })
+      .subscribe()
+    return () => { supabase.removeChannel(channel) }
+  }, [selectedId])
+
+  useEffect(() => {
+    messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }, [messages])
+
+  async function searchReaders(event) {
+    event.preventDefault()
+    const term = search.trim()
+    if (term.length < 2) {
+      setStatus('Введи хотя бы две буквы ника.')
+      return
+    }
+    setStatus('')
+    const { data, error } = await supabase.rpc('chat_search_readers', { p_query: term })
+    if (error) setStatus('Не удалось найти читателей: ' + error.message)
+    else setSearchResults(data || [])
+  }
+
+  async function openConversation(reader) {
+    setStatus('')
+    const { data, error } = await supabase.rpc('chat_start_conversation', { p_other_user_id: reader.reader_id })
+    if (error) {
+      setStatus('Не удалось открыть переписку: ' + error.message)
+      return
+    }
+    await loadConversations(data)
+    setSelectedId(data)
+    setSearchResults([])
+    setSearch('')
+  }
+
+  async function sendMessage(event) {
+    event.preventDefault()
+    const body = draft.trim()
+    if (!body || !selectedId || sending) return
+    setSending(true)
+    setStatus('')
+    const { data, error } = await supabase
+      .from('chat_messages')
+      .insert({ conversation_id: selectedId, sender_id: currentUserId, body })
+      .select('id, conversation_id, sender_id, body, created_at')
+      .single()
+    if (error) setStatus('Не удалось отправить сообщение: ' + error.message)
+    else {
+      setMessages(current => current.some(item => item.id === data.id) ? current : [...current, data])
+      setDraft('')
+      await loadConversations(selectedId)
+    }
+    setSending(false)
+  }
+
+  const selectedConversation = conversations.find(item => item.conversation_id === selectedId)
+  const initials = value => (value || 'Ч').trim().slice(0, 1).toLocaleUpperCase('ru-RU')
+  const formatTime = value => value ? new Date(value).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''
+
+  return (
+    <div className="chat-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
+      <section className="chat-modal" role="dialog" aria-modal="true" aria-label="Личные сообщения">
+        <header className="chat-header">
+          <div><span className="eyebrow">КНИЖНОЕ СООБЩЕСТВО</span><h2>Сообщения</h2></div>
+          <button type="button" className="modal-close" onClick={onClose} aria-label="Закрыть">×</button>
+        </header>
+        {!currentUserId ? (
+          <div className="chat-login-prompt">
+            <p>Чтобы переписываться с читателями, войди в аккаунт или зарегистрируйся.</p>
+            <button type="button" className="primary-button" onClick={onLogin}>Войти или зарегистрироваться</button>
+          </div>
+        ) : (
+          <>
+            {isAdmin && <p className="chat-admin-note">Ты вошла как администратор. Можно найти читателя по нику и написать ему от своего аккаунта.</p>}
+            <div className="chat-layout">
+              <aside className="chat-sidebar">
+                <form className="chat-search" onSubmit={searchReaders}>
+                  <label htmlFor="chat-reader-search">Найти читателя</label>
+                  <div><input id="chat-reader-search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Введи ник…" /><button type="submit">Найти</button></div>
+                </form>
+                {searchResults.length > 0 && <div className="chat-search-results"><strong>Результаты поиска</strong>{searchResults.map(reader => <button type="button" key={reader.reader_id} onClick={() => openConversation(reader)}><span className="chat-avatar">{reader.avatar_url ? <img src={reader.avatar_url} alt="" /> : initials(reader.display_name)}</span><span>{reader.display_name}</span><small>Написать</small></button>)}</div>}
+                <div className="chat-conversation-heading"><strong>Мои диалоги</strong><button type="button" onClick={() => loadConversations()} aria-label="Обновить список">↻</button></div>
+                <div className="chat-conversation-list">
+                  {conversations.map(conversation => <button type="button" key={conversation.conversation_id} className={selectedId === conversation.conversation_id ? 'active' : ''} onClick={() => setSelectedId(conversation.conversation_id)}>
+                    <span className="chat-avatar">{conversation.avatar_url ? <img src={conversation.avatar_url} alt="" /> : initials(conversation.display_name)}</span>
+                    <span className="chat-conversation-copy"><strong>{conversation.display_name}</strong><small>{conversation.last_message || 'Начни общение'}</small></span>
+                    <time>{formatTime(conversation.last_message_at)}</time>
+                  </button>)}
+                  {!conversations.length && <p className="chat-empty">Пока нет диалогов. Найди читателя по нику, чтобы написать первым.</p>}
+                </div>
+              </aside>
+              <section className="chat-thread">
+                {selectedConversation ? (
+                  <>
+                    <div className="chat-thread-heading"><span className="chat-avatar">{selectedConversation.avatar_url ? <img src={selectedConversation.avatar_url} alt="" /> : initials(selectedConversation.display_name)}</span><strong>{selectedConversation.display_name}</strong></div>
+                    <div className="chat-messages">
+                      {loadingMessages && <p className="chat-empty">Загружаем сообщения…</p>}
+                      {!loadingMessages && !messages.length && <p className="chat-empty">Это начало вашей переписки. Напиши первое сообщение!</p>}
+                      {messages.map(message => <article key={message.id} className={'chat-message ' + (message.sender_id === currentUserId ? 'mine' : 'theirs')}>
+                        <p>{message.body}</p><time>{formatTime(message.created_at)}</time>
+                      </article>)}
+                      <div ref={messageEndRef} />
+                    </div>
+                    <form className="chat-compose" onSubmit={sendMessage}>
+                      <textarea value={draft} onChange={event => setDraft(event.target.value)} maxLength={2000} rows={2} placeholder="Напиши сообщение…" />
+                      <button type="submit" className="primary-button" disabled={!draft.trim() || sending}>{sending ? 'Отправляем…' : 'Отправить'}</button>
+                    </form>
+                  </>
+                ) : <div className="chat-no-selection"><span>✉</span><strong>Выбери диалог</strong><p>Или найди читателя по нику, чтобы начать общение.</p></div>}
+              </section>
+            </div>
+          </>
+        )}
+        {status && <p className="chat-status" role="status">{status}</p>}
+      </section>
+    </div>
+  )
+}
