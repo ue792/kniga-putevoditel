@@ -2264,3 +2264,40 @@ button, input {
 .chat-reader-directory > button:hover { border-color: var(--line); background: var(--soft); }
 .chat-reader-directory > button > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
 .chat-reader-directory > button small { color: var(--accent-dark); font-size: 11px; white-space: nowrap; }
+
+
+
+/* Сворачиваемая книжная полка */
+.catalog-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.catalog-toggle > span:first-child { display: grid; gap: 7px; }
+.catalog-toggle .eyebrow { margin: 0; }
+.catalog-toggle strong { font: 500 clamp(27px, 4vw, 38px) 'Playfair Display', serif; }
+.catalog-toggle small { color: var(--muted); font-size: 12px; }
+.catalog-toggle-mark {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--accent-dark);
+  background: var(--soft);
+  font-size: 25px;
+  line-height: 1;
+  transition: transform .2s ease, background .2s ease;
+}
+.catalog-toggle:hover .catalog-toggle-mark { transform: scale(1.06); background: var(--surface); }
