@@ -102,6 +102,7 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
     await loadConversations(data)
     setSelectedId(data)
     setSearchResults([])
+    setSearched(false)
     setSearch('')
   }
 
