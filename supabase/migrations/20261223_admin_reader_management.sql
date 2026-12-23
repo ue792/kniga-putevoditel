@@ -14,7 +14,7 @@ set search_path = ''
 as $$
 begin
   if auth.uid() is null or not exists (
-    select 1 from public.admin_users where user_id = auth.uid()
+    select 1 from public.admin_users as admins where admins.user_id = auth.uid()
   ) then
     raise exception 'Недостаточно прав.';
   end if;
@@ -29,9 +29,9 @@ begin
   from auth.users as users
   left join public.reader_profiles as profiles on profiles.user_id = users.id
   left join (
-    select user_id, sum(amount)::bigint as total_points
-    from public.reader_points_ledger
-    group by user_id
+    select ledger.user_id, sum(ledger.amount)::bigint as total_points
+    from public.reader_points_ledger as ledger
+    group by ledger.user_id
   ) as points on points.user_id = users.id
   order by users.created_at desc;
 end;
@@ -77,7 +77,7 @@ begin
   );
 
   select coalesce(sum(amount), 0) into v_balance
-  from public.reader_points_ledger where user_id = p_user_id;
+  from public.reader_points_ledger as ledger where ledger.user_id = p_user_id;
 
   return v_balance;
 end;
