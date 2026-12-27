@@ -2372,3 +2372,16 @@ button, input {
   font-size: 9px;
   white-space: nowrap;
 }
+
+
+/* Индикатор набора сообщения */
+.chat-typing-indicator {
+  align-self: flex-start;
+  margin: 2px 0 4px;
+  padding: 7px 11px;
+  border-radius: 12px 12px 12px 3px;
+  color: var(--muted);
+  background: var(--surface-soft, rgba(120, 100, 75, 0.10));
+  font-size: 12px;
+  font-style: italic;
+}
