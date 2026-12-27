@@ -170,11 +170,11 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
         setMessages(current => current.map(item => item.id === payload.new.id ? payload.new : item))
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_message_reactions' }, () => {
-        loadMessageReactions()
+        loadMessageReactions(messages)
       })
       .subscribe()
     return () => { supabase.removeChannel(channel) }
-  }, [selectedId, currentUserId, hideReadReceipts])
+  }, [selectedId, currentUserId, hideReadReceipts, messages])
 
   useEffect(() => {
     if (!selectedId || !currentUserId) {
@@ -346,11 +346,11 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
                                   groups[item.emoji] = group
                                   return groups
                                 }, {})).map(([emoji, group]) => (
-                                  <button type="button" key={emoji} className={'chat-reaction-chip' + (group.mine ? ' mine' : '')} title={group.names.join(', ')} onClick={() => toggleMessageReaction(message.id, emoji)}>{emoji} <small>{group.count}</small></button>
+                                  <button type="button" key={emoji} className={'chat-reaction-chip' + (group.mine ? ' mine' : '')} title={group.names.join(', ')} onClick={event => { event.stopPropagation(); toggleMessageReaction(message.id, emoji) }}>{emoji} <small>{group.count}</small></button>
                                 ))}
-                                <button type="button" className="chat-reaction-add" aria-label="Добавить реакцию" title="Добавить реакцию" onClick={() => setReactionPickerId(current => current === message.id ? '' : message.id)}>＋</button>
+                                <button type="button" className="chat-reaction-add" aria-label="Добавить реакцию" title="Добавить реакцию" onClick={event => { event.stopPropagation(); setReactionPickerId(current => current === message.id ? '' : message.id) }}>＋</button>
                               </div>
-                              {reactionPickerId === message.id && <div className="chat-reaction-picker">{starterReactions.map(emoji => <button type="button" key={emoji} onClick={() => toggleMessageReaction(message.id, emoji)}>{emoji}</button>)}</div>}
+                              {reactionPickerId === message.id && <div className="chat-reaction-picker">{starterReactions.map(emoji => <button type="button" key={emoji} onClick={event => { event.stopPropagation(); toggleMessageReaction(message.id, emoji) }}>{emoji}</button>)}</div>}
                             </article>
                           </div>
                         )
