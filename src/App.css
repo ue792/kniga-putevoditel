@@ -2418,3 +2418,57 @@ button, input {
   color: var(--muted);
   font-size: 10px;
 }
+
+
+/* Реакции в личном чате */
+.chat-reaction-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+}
+.chat-reaction-chip, .chat-reaction-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 27px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+}
+.chat-reaction-chip small { color: var(--muted); font-size: 10px; }
+.chat-reaction-chip.mine { border-color: var(--accent); background: var(--soft); }
+.chat-reaction-add { width: 27px; padding: 0; color: var(--muted); font-size: 17px; }
+.chat-reaction-picker {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(28px, 1fr));
+  gap: 3px;
+  max-width: min(360px, 80vw);
+  max-height: 180px;
+  overflow: auto;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 5px 18px rgba(0,0,0,.12);
+}
+.chat-reaction-picker button {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  min-height: 30px;
+  padding: 2px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 18px;
+}
+.chat-reaction-picker button:hover { background: var(--soft); }
