@@ -4,6 +4,7 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
   const [conversations, setConversations] = useState([])
   const [selectedId, setSelectedId] = useState('')
   const [messages, setMessages] = useState([])
+  const [otherTyping, setOtherTyping] = useState(false)
   const [search, setSearch] = useState('')
   const [readers, setReaders] = useState([])
   const [loadingReaders, setLoadingReaders] = useState(false)
@@ -16,6 +17,8 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
   const [loadingMessages, setLoadingMessages] = useState(false)
   const [sending, setSending] = useState(false)
   const messageEndRef = useRef(null)
+  const typingChannelRef = useRef(null)
+  const typingTimeoutRef = useRef(null)
   const currentUserId = session?.user?.id
 
   async function loadConversations(preferredId = '') {
@@ -133,6 +136,49 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
   }, [selectedId, currentUserId, hideReadReceipts])
 
   useEffect(() => {
+    if (!selectedId || !currentUserId) {
+      setOtherTyping(false)
+      return undefined
+    }
+    const channel = supabase.channel('chat-typing-' + selectedId, {
+      config: { presence: { key: currentUserId } }
+    })
+    typingChannelRef.current = channel
+    channel
+      .on('presence', { event: 'sync' }, () => {
+        const state = channel.presenceState()
+        const typing = Object.entries(state).some(([userId, entries]) =>
+          userId !== currentUserId && (entries || []).some(entry => entry.typing === true)
+        )
+        setOtherTyping(typing)
+      })
+      .subscribe()
+
+    return () => {
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current)
+      typingChannelRef.current = null
+      supabase.removeChannel(channel)
+      setOtherTyping(false)
+    }
+  }, [selectedId, currentUserId])
+
+  function updateDraft(event) {
+    const value = event.target.value
+    setDraft(value)
+    const channel = typingChannelRef.current
+    if (!channel || channel.state !== 'joined') return
+    if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current)
+    if (!value.trim()) {
+      channel.untrack()
+      return
+    }
+    channel.track({ typing: true, updated_at: new Date().toISOString() })
+    typingTimeoutRef.current = setTimeout(() => {
+      channel.untrack()
+    }, 1800)
+  }
+
+  useEffect(() => {
     messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages])
 
@@ -167,6 +213,8 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
     else {
       setMessages(current => current.some(item => item.id === data.id) ? current : [...current, data])
       setDraft('')
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current)
+      typingChannelRef.current?.untrack()
       await loadConversations(selectedId)
     }
     setSending(false)
@@ -224,10 +272,11 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
                       {messages.map(message => <article key={message.id} className={'chat-message ' + (message.sender_id === currentUserId ? 'mine' : 'theirs')}>
                         <p>{message.body}</p><time>{formatTime(message.created_at)} {message.sender_id === currentUserId && <span className="chat-message-receipt" title={message.read_at ? 'Прочитано ' + formatTime(message.read_at) : 'Доставлено'}>{message.read_at ? '✓✓ Прочитано · ' + formatTime(message.read_at) : '✓ Доставлено'}</span>}</time>
                       </article>)}
+                      {otherTyping && <p className="chat-typing-indicator">{selectedConversation.display_name} печатает…</p>}
                       <div ref={messageEndRef} />
                     </div>
                     <form className="chat-compose" onSubmit={sendMessage}>
-                      <textarea value={draft} onChange={event => setDraft(event.target.value)} maxLength={2000} rows={2} placeholder="Напиши сообщение…" />
+                      <textarea value={draft} onChange={updateDraft} maxLength={2000} rows={2} placeholder="Напиши сообщение…" />
                       <button type="submit" className="primary-button" disabled={!draft.trim() || sending}>{sending ? 'Отправляем…' : 'Отправить'}</button>
                     </form>
                   </>
