@@ -9,6 +9,8 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
   const [loadingReaders, setLoadingReaders] = useState(false)
   const [draft, setDraft] = useState('')
   const [status, setStatus] = useState('')
+  const [hideReadReceipts, setHideReadReceipts] = useState(false)
+  const [savingReadPreference, setSavingReadPreference] = useState(false)
   const [loadingList, setLoadingList] = useState(false)
   const [loadingMessages, setLoadingMessages] = useState(false)
   const [sending, setSending] = useState(false)
@@ -32,7 +34,31 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
   useEffect(() => {
     loadConversations()
     loadReaders()
+    loadReadPreference()
   }, [currentUserId])
+
+  async function loadReadPreference() {
+    if (!currentUserId) return
+    const { data, error } = await supabase.from('reader_profiles').select('hide_read_receipts').eq('user_id', currentUserId).maybeSingle()
+    if (!error) setHideReadReceipts(Boolean(data?.hide_read_receipts))
+  }
+
+  async function toggleReadReceipts(event) {
+    const nextValue = event.target.checked
+    setSavingReadPreference(true)
+    const { error } = await supabase.from('reader_profiles').upsert({ user_id: currentUserId, hide_read_receipts: nextValue }, { onConflict: 'user_id' })
+    if (error) setStatus('Не удалось сохранить настройку: ' + error.message)
+    else {
+      setHideReadReceipts(nextValue)
+      if (nextValue) {
+        const { error: clearError } = await supabase.from('chat_messages').update({ read_at: null }).neq('sender_id', currentUserId)
+        if (clearError) setStatus('Настройка сохранена, но не удалось скрыть старые отметки: ' + clearError.message)
+      } else {
+        setStatus('Отметки о прочтении включены. Новые прочитанные сообщения будут отмечаться двумя галочками.')
+      }
+    }
+    setSavingReadPreference(false)
+  }
 
   async function loadReaders() {
     if (!currentUserId) return
@@ -53,17 +79,27 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
       setLoadingMessages(true)
       const { data, error } = await supabase
         .from('chat_messages')
-        .select('id, conversation_id, sender_id, body, created_at')
+        .select('id, conversation_id, sender_id, body, created_at, read_at')
         .eq('conversation_id', selectedId)
         .order('created_at', { ascending: true })
       if (!active) return
       if (error) setStatus('Не удалось загрузить сообщения: ' + error.message)
-      else setMessages(data || [])
+      else {
+        setMessages(data || [])
+        if (!hideReadReceipts) {
+          const unreadIncoming = (data || []).filter(item => item.sender_id !== currentUserId && !item.read_at)
+          if (unreadIncoming.length) {
+            const readAt = new Date().toISOString()
+            const { error: readError } = await supabase.from('chat_messages').update({ read_at: readAt }).eq('conversation_id', selectedId).neq('sender_id', currentUserId).is('read_at', null)
+            if (!readError && active) setMessages(current => current.map(item => item.sender_id !== currentUserId && !item.read_at ? { ...item, read_at: readAt } : item))
+          }
+        }
+      }
       setLoadingMessages(false)
     }
     loadMessages()
     return () => { active = false }
-  }, [selectedId, currentUserId])
+  }, [selectedId, currentUserId, hideReadReceipts])
 
   useEffect(() => {
     if (!selectedId) return undefined
@@ -76,11 +112,20 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
         filter: 'conversation_id=eq.' + selectedId
       }, payload => {
         setMessages(current => current.some(item => item.id === payload.new.id) ? current : [...current, payload.new])
+        if (payload.new.sender_id !== currentUserId && !hideReadReceipts) {
+          const readAt = new Date().toISOString()
+          supabase.from('chat_messages').update({ read_at: readAt }).eq('id', payload.new.id).is('read_at', null)
+        }
         loadConversations(selectedId)
+      })
+      .on('postgres_changes', {
+        event: 'UPDATE', schema: 'public', table: 'chat_messages', filter: 'conversation_id=eq.' + selectedId
+      }, payload => {
+        setMessages(current => current.map(item => item.id === payload.new.id ? payload.new : item))
       })
       .subscribe()
     return () => { supabase.removeChannel(channel) }
-  }, [selectedId])
+  }, [selectedId, currentUserId, hideReadReceipts])
 
   useEffect(() => {
     messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
@@ -111,7 +156,7 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
     const { data, error } = await supabase
       .from('chat_messages')
       .insert({ conversation_id: selectedId, sender_id: currentUserId, body })
-      .select('id, conversation_id, sender_id, body, created_at')
+      .select('id, conversation_id, sender_id, body, created_at, read_at')
       .single()
     if (error) setStatus('Не удалось отправить сообщение: ' + error.message)
     else {
@@ -141,6 +186,7 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
         ) : (
           <>
             {isAdmin && <p className="chat-admin-note">Ты вошла как администратор. Можно найти читателя по нику и написать ему от своего аккаунта.</p>}
+            <label className="chat-read-setting"><input type="checkbox" checked={hideReadReceipts} onChange={toggleReadReceipts} disabled={savingReadPreference} /> Не показывать собеседникам, что я прочитала сообщения</label>
             <div className={`chat-layout ${selectedId ? "mobile-thread-open" : ""}`}>
               
               <aside className="chat-sidebar">
@@ -171,7 +217,7 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
                       {loadingMessages && <p className="chat-empty">Загружаем сообщения…</p>}
                       {!loadingMessages && !messages.length && <p className="chat-empty">Это начало вашей переписки. Напиши первое сообщение!</p>}
                       {messages.map(message => <article key={message.id} className={'chat-message ' + (message.sender_id === currentUserId ? 'mine' : 'theirs')}>
-                        <p>{message.body}</p><time>{formatTime(message.created_at)}</time>
+                        <p>{message.body}</p><time>{formatTime(message.created_at)} {message.sender_id === currentUserId && <span className="chat-message-receipt" title={message.read_at ? 'Прочитано ' + formatTime(message.read_at) : 'Доставлено'}>{message.read_at ? '✓✓ Прочитано · ' + formatTime(message.read_at) : '✓ Доставлено'}</span>}</time>
                       </article>)}
                       <div ref={messageEndRef} />
                     </div>
