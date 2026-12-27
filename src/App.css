@@ -2385,3 +2385,36 @@ button, input {
   font-size: 12px;
   font-style: italic;
 }
+
+
+/* Даты и компактные статусы сообщений в стиле мессенджера */
+.chat-message-group { display: contents; }
+.chat-date-divider {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 8px 0 4px;
+}
+.chat-date-divider span {
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 10px;
+}
+.chat-message-receipt {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: -3px;
+  vertical-align: baseline;
+}
+.chat-message-receipt.is-read { color: #5798bd; }
+.chat-message.mine { cursor: pointer; }
+.chat-message-read-time {
+  justify-self: end;
+  margin-top: -2px;
+  color: var(--muted);
+  font-size: 10px;
+}
