@@ -4,6 +4,7 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
   const [conversations, setConversations] = useState([])
   const [selectedId, setSelectedId] = useState('')
   const [messages, setMessages] = useState([])
+  const [expandedReceiptId, setExpandedReceiptId] = useState('')
   const [otherTyping, setOtherTyping] = useState(false)
   const [search, setSearch] = useState('')
   const [readers, setReaders] = useState([])
@@ -222,7 +223,18 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
 
   const selectedConversation = conversations.find(item => item.conversation_id === selectedId)
   const initials = value => (value || 'Ч').trim().slice(0, 1).toLocaleUpperCase('ru-RU')
-  const formatTime = value => value ? new Date(value).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''
+  const formatTime = value => value ? new Date(value).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : ''
+  const formatDay = value => {
+    if (!value) return ''
+    const date = new Date(value)
+    const today = new Date()
+    const yesterday = new Date()
+    yesterday.setDate(today.getDate() - 1)
+    const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+    if (sameDay(date, today)) return 'Сегодня'
+    if (sameDay(date, yesterday)) return 'Вчера'
+    return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric' })
+  }
 
   return (
     <div className="chat-backdrop">
@@ -269,9 +281,26 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
                     <div className="chat-messages">
                       {loadingMessages && <p className="chat-empty">Загружаем сообщения…</p>}
                       {!loadingMessages && !messages.length && <p className="chat-empty">Это начало вашей переписки. Напиши первое сообщение!</p>}
-                      {messages.map(message => <article key={message.id} className={'chat-message ' + (message.sender_id === currentUserId ? 'mine' : 'theirs')}>
-                        <p>{message.body}</p><time>{formatTime(message.created_at)} {message.sender_id === currentUserId && <span className="chat-message-receipt" title={message.read_at ? 'Прочитано ' + formatTime(message.read_at) : 'Доставлено'}>{message.read_at ? '✓✓ Прочитано · ' + formatTime(message.read_at) : '✓ Доставлено'}</span>}</time>
-                      </article>)}
+                      {messages.map((message, index) => {
+                        const previousMessage = messages[index - 1]
+                        const isNewDay = !previousMessage || new Date(previousMessage.created_at).toDateString() !== new Date(message.created_at).toDateString()
+                        const isMine = message.sender_id === currentUserId
+                        const showReceiptTime = isMine && message.read_at && expandedReceiptId === message.id
+                        return (
+                          <div className="chat-message-group" key={message.id}>
+                            {isNewDay && <div className="chat-date-divider"><span>{formatDay(message.created_at)}</span></div>}
+                            <article
+                              className={'chat-message ' + (isMine ? 'mine' : 'theirs')}
+                              onClick={() => isMine && message.read_at && setExpandedReceiptId(current => current === message.id ? '' : message.id)}
+                              aria-label={isMine && message.read_at ? 'Показать время прочтения' : undefined}
+                            >
+                              <p>{message.body}</p>
+                              <time>{formatTime(message.created_at)} {isMine && <span className={'chat-message-receipt' + (message.read_at ? ' is-read' : '')} aria-label={message.read_at ? 'Прочитано' : 'Доставлено'}>{message.read_at ? '✓✓' : '✓'}</span>}</time>
+                              {showReceiptTime && <small className="chat-message-read-time">✓✓ {formatTime(message.read_at)}</small>}
+                            </article>
+                          </div>
+                        )
+                      })}
                       {otherTyping && <p className="chat-typing-indicator">{selectedConversation.display_name} печатает…</p>}
                       <div ref={messageEndRef} />
                     </div>
