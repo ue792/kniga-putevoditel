@@ -4,6 +4,8 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
   const [conversations, setConversations] = useState([])
   const [selectedId, setSelectedId] = useState('')
   const [messages, setMessages] = useState([])
+  const [messageReactions, setMessageReactions] = useState([])
+  const [reactionPickerId, setReactionPickerId] = useState('')
   const [expandedReceiptId, setExpandedReceiptId] = useState('')
   const [otherTyping, setOtherTyping] = useState(false)
   const [search, setSearch] = useState('')
@@ -21,6 +23,7 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
   const typingChannelRef = useRef(null)
   const typingTimeoutRef = useRef(null)
   const currentUserId = session?.user?.id
+  const starterReactions = ["\ud83e","\udd79","\ud83d","\ude02","\ud83d","\ude07","\ud83d","\ude0d","\ud83e","\udd70","\ud83d","\ude0b","\ud83d","\ude42","‍","↕","️","\ud83e","\udd73","\ud83d","\ude1b","\ud83d","\ude21","\ud83e","\udd2f","\ud83d","\ude28","\ud83d","\ude44","\ud83e","\udee9","\ud83e","\udeea","\ud83d","\ude08","\ud83d","\udc7f","\ud83d","\udc80","\ud83e","\udd15","\ud83d","\udca9","\ud83e","\udef6","\ud83d","\ude4f","\ud83d","\udd95","✍","️","\ud83d","\udc8b","\ud83d","\udc40","\ud83e","\udd37","‍","♀","️","\ud83e","\udd37","\ud83d","\udc69","‍","\ud83e","\uddbd","‍","➡","️","\ud83d","\udc69","‍","❤","️","‍","\ud83d","\udc68","\ud83d","\udc69","‍","❤","️","‍","\ud83d","\udc69","\ud83d","\udc91","\ud83d","\udc68","‍","❤","️","‍","\ud83d","\udc68","\ud83e","\udd84","\ud83d","\udc2c","\ud83e","\udebc","\ud83d","\udc31","\ud83d","\udc36","\ud83c","\udf39","\ud83c","\udf38","⭐","️","\ud83c","\udf1f","✨","\ud83d","\udd25","⚡","️","\ud83c","\udfc6","\ud83c","\udfb0","\ud83d","\udcb5","⌛","️","\ud83d","\udcb3","\ud83e","\ude77","❤","️","\ud83e","\udde1","\ud83d","\udc9b","\ud83d","\udc9a","\ud83e","\ude75","\ud83d","\udc99","\ud83d","\udc9c","\ud83d","\udda4","\ud83e","\ude76","\ud83e","\udd0d","\ud83e","\udd0e","\ud83d","\udc94","❤","️","‍","\ud83d","\udd25","❤","️","‍","\ud83e","\ude79","❣","️","\ud83d","\udc95","\ud83d","\udc9e","\ud83d","\udc93","\ud83d","\udc97","\ud83d","\udc96","\ud83d","\udc98","\ud83d","\udc9d","\ud83d","\udca4","\ud83c","\udfb5","\ud83c","\udfb6"];
 
   async function loadConversations(preferredId = '') {
     if (!currentUserId) return
@@ -67,6 +70,39 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
     setSavingReadPreference(false)
   }
 
+  async function loadMessageReactions(messageRows = messages) {
+    const ids = (messageRows || []).map(item => item.id)
+    if (!ids.length) { setMessageReactions([]); return }
+    const { data, error } = await supabase.from('chat_message_reactions')
+      .select('id, message_id, user_id, emoji')
+      .in('message_id', ids)
+    if (error) { setStatus('Не удалось загрузить реакции: ' + error.message); return }
+    const userIds = [...new Set((data || []).map(item => item.user_id))]
+    let profiles = []
+    if (userIds.length) {
+      const { data: profileRows } = await supabase.from('reader_profiles').select('user_id, display_name').in('user_id', userIds)
+      profiles = profileRows || []
+    }
+    const names = Object.fromEntries(profiles.map(profile => [profile.user_id, profile.display_name || 'Читатель']))
+    setMessageReactions((data || []).map(item => ({ ...item, display_name: names[item.user_id] || 'Читатель' })))
+  }
+
+  async function toggleMessageReaction(messageId, emoji) {
+    const ownReaction = messageReactions.find(item => item.message_id === messageId && item.user_id === currentUserId)
+    if (ownReaction?.emoji === emoji) {
+      const { error } = await supabase.from('chat_message_reactions').delete().eq('id', ownReaction.id)
+      if (error) setStatus(error.message)
+    } else {
+      const { error } = await supabase.from('chat_message_reactions').upsert(
+        { message_id: messageId, user_id: currentUserId, emoji },
+        { onConflict: 'message_id,user_id' }
+      )
+      if (error) setStatus(error.message.includes('максимум три') ? 'Под сообщением уже есть три разные реакции.' : 'Не удалось поставить реакцию: ' + error.message)
+    }
+    setReactionPickerId('')
+    await loadMessageReactions()
+  }
+
   async function loadReaders() {
     if (!currentUserId) return
     setLoadingReaders(true)
@@ -93,6 +129,7 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
       if (error) setStatus('Не удалось загрузить сообщения: ' + error.message)
       else {
         setMessages(data || [])
+        await loadMessageReactions(data || [])
         if (!hideReadReceipts) {
           const unreadIncoming = (data || []).filter(item => item.sender_id !== currentUserId && !item.read_at)
           if (unreadIncoming.length) {
@@ -131,6 +168,9 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
         event: 'UPDATE', schema: 'public', table: 'chat_messages', filter: 'conversation_id=eq.' + selectedId
       }, payload => {
         setMessages(current => current.map(item => item.id === payload.new.id ? payload.new : item))
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_message_reactions' }, () => {
+        loadMessageReactions()
       })
       .subscribe()
     return () => { supabase.removeChannel(channel) }
@@ -297,6 +337,20 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
                               <p>{message.body}</p>
                               <time>{formatTime(message.created_at)} {isMine && <span className={'chat-message-receipt' + (message.read_at ? ' is-read' : '')} aria-label={message.read_at ? 'Прочитано' : 'Доставлено'}>{message.read_at ? '✓✓' : '✓'}</span>}</time>
                               {showReceiptTime && <small className="chat-message-read-time">✓✓ {formatTime(message.read_at)}</small>}
+                              <div className="chat-reaction-row">
+                                {Object.entries(messageReactions.filter(item => item.message_id === message.id).reduce((groups, item) => {
+                                  const group = groups[item.emoji] || { count: 0, names: [], mine: false }
+                                  group.count += 1
+                                  group.names.push(item.display_name)
+                                  group.mine = group.mine || item.user_id === currentUserId
+                                  groups[item.emoji] = group
+                                  return groups
+                                }, {})).map(([emoji, group]) => (
+                                  <button type="button" key={emoji} className={'chat-reaction-chip' + (group.mine ? ' mine' : '')} title={group.names.join(', ')} onClick={() => toggleMessageReaction(message.id, emoji)}>{emoji} <small>{group.count}</small></button>
+                                ))}
+                                <button type="button" className="chat-reaction-add" aria-label="Добавить реакцию" title="Добавить реакцию" onClick={() => setReactionPickerId(current => current === message.id ? '' : message.id)}>＋</button>
+                              </div>
+                              {reactionPickerId === message.id && <div className="chat-reaction-picker">{starterReactions.map(emoji => <button type="button" key={emoji} onClick={() => toggleMessageReaction(message.id, emoji)}>{emoji}</button>)}</div>}
                             </article>
                           </div>
                         )
