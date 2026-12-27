@@ -10,6 +10,7 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
   const [draft, setDraft] = useState('')
   const [status, setStatus] = useState('')
   const [hideReadReceipts, setHideReadReceipts] = useState(false)
+  const [readPreferenceLoaded, setReadPreferenceLoaded] = useState(false)
   const [savingReadPreference, setSavingReadPreference] = useState(false)
   const [loadingList, setLoadingList] = useState(false)
   const [loadingMessages, setLoadingMessages] = useState(false)
@@ -40,7 +41,9 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
   async function loadReadPreference() {
     if (!currentUserId) return
     const { data, error } = await supabase.from('reader_profiles').select('hide_read_receipts').eq('user_id', currentUserId).maybeSingle()
-    if (!error) setHideReadReceipts(Boolean(data?.hide_read_receipts))
+    if (error) setHideReadReceipts(true)
+    else setHideReadReceipts(Boolean(data?.hide_read_receipts))
+    setReadPreferenceLoaded(true)
   }
 
   async function toggleReadReceipts(event) {
@@ -72,7 +75,7 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
   useEffect(() => {
     let active = true
     async function loadMessages() {
-      if (!selectedId || !currentUserId) {
+      if (!selectedId || !currentUserId || !readPreferenceLoaded) {
         setMessages([])
         return
       }
@@ -99,7 +102,7 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
     }
     loadMessages()
     return () => { active = false }
-  }, [selectedId, currentUserId, hideReadReceipts])
+  }, [selectedId, currentUserId, hideReadReceipts, readPreferenceLoaded])
 
   useEffect(() => {
     if (!selectedId) return undefined
@@ -114,7 +117,9 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
         setMessages(current => current.some(item => item.id === payload.new.id) ? current : [...current, payload.new])
         if (payload.new.sender_id !== currentUserId && !hideReadReceipts) {
           const readAt = new Date().toISOString()
-          supabase.from('chat_messages').update({ read_at: readAt }).eq('id', payload.new.id).is('read_at', null)
+          supabase.from('chat_messages').update({ read_at: readAt }).eq('id', payload.new.id).is('read_at', null).then(({ error }) => {
+            if (!error) setMessages(current => current.map(item => item.id === payload.new.id ? { ...item, read_at: readAt } : item))
+          })
         }
         loadConversations(selectedId)
       })
