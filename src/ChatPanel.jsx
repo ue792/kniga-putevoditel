@@ -6,6 +6,8 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
   const [messages, setMessages] = useState([])
   const [messageReactions, setMessageReactions] = useState([])
   const [reactionPickerId, setReactionPickerId] = useState('')
+  const [contextMenuId, setContextMenuId] = useState('')
+  const [replyTo, setReplyTo] = useState(null)
   const [expandedReceiptId, setExpandedReceiptId] = useState('')
   const [otherTyping, setOtherTyping] = useState(false)
   const [search, setSearch] = useState('')
@@ -22,6 +24,8 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
   const messageEndRef = useRef(null)
   const typingChannelRef = useRef(null)
   const typingTimeoutRef = useRef(null)
+  const touchTimerRef = useRef(null)
+  const longPressTriggeredRef = useRef(false)
   const currentUserId = session?.user?.id
   const starterReactions = ["🥹","😂","😇","😍","🥰","😋","🙂‍↕️","🥳","😛","😡","🤯","😨","🙄","🫩","🫪","😈","👿","💀","🤕","💩","🫶","🙏","🖕","✍️","💋","👀","🤷‍♀️","🤷","👩‍🦽‍➡️","👩‍❤️‍👨","👩‍❤️‍👩","💑","👨‍❤️‍👨","🦄","🐬","🪼","🐱","🐶","🌹","🌸","⭐️","🌟","✨","🔥","⚡️","🏆","🎰","💵","⌛️","💳","🩷","❤️","🧡","💛","💚","🩵","💙","💜","🖤","🩶","🤍","🤎","💔","❤️‍🔥","❤️‍🩹","❣️","💕","💞","💓","💗","💖","💘","💝","💤","🎵","🎶"];
 
@@ -113,14 +117,27 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
       setLoadingMessages(true)
       const { data, error } = await supabase
         .from('chat_messages')
-        .select('id, conversation_id, sender_id, body, created_at, read_at')
+        .select('id, conversation_id, sender_id, body, created_at, read_at, reply_to_message_id')
         .eq('conversation_id', selectedId)
         .order('created_at', { ascending: true })
       if (!active) return
       if (error) setStatus('Не удалось загрузить сообщения: ' + error.message)
       else {
-        setMessages(data || [])
-        await loadMessageReactions(data || [])
+        const rows = data || []
+        const replyIds = [...new Set(rows.map(item => item.reply_to_message_id).filter(Boolean))]
+        let replyRows = []
+        if (replyIds.length) {
+          const { data: replies, error: replyError } = await supabase
+            .from('chat_messages')
+            .select('id, sender_id, body')
+            .in('id', replyIds)
+          if (replyError) setStatus('Не удалось загрузить цитаты сообщений: ' + replyError.message)
+          else replyRows = replies || []
+        }
+        const replyMap = new Map(replyRows.map(item => [item.id, item]))
+        const hydratedRows = rows.map(item => ({ ...item, reply_to: replyMap.get(item.reply_to_message_id) || null }))
+        setMessages(hydratedRows)
+        await loadMessageReactions(hydratedRows)
         if (!hideReadReceipts) {
           const unreadIncoming = (data || []).filter(item => item.sender_id !== currentUserId && !item.read_at)
           if (unreadIncoming.length) {
@@ -146,7 +163,14 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
         table: 'chat_messages',
         filter: 'conversation_id=eq.' + selectedId
       }, payload => {
-        setMessages(current => current.some(item => item.id === payload.new.id) ? current : [...current, payload.new])
+        const incoming = payload.new
+        if (incoming.reply_to_message_id) {
+          supabase.from('chat_messages').select('id, sender_id, body').eq('id', incoming.reply_to_message_id).maybeSingle().then(({ data: reply }) => {
+            setMessages(current => current.some(item => item.id === incoming.id) ? current : [...current, { ...incoming, reply_to: reply || null }])
+          })
+        } else {
+          setMessages(current => current.some(item => item.id === incoming.id) ? current : [...current, incoming])
+        }
         if (payload.new.sender_id !== currentUserId && !hideReadReceipts) {
           const readAt = new Date().toISOString()
           supabase.from('chat_messages').update({ read_at: readAt }).eq('id', payload.new.id).is('read_at', null).then(({ error }) => {
@@ -238,18 +262,51 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
     setStatus('')
     const { data, error } = await supabase
       .from('chat_messages')
-      .insert({ conversation_id: selectedId, sender_id: currentUserId, body })
-      .select('id, conversation_id, sender_id, body, created_at, read_at')
+      .insert({
+        conversation_id: selectedId,
+        sender_id: currentUserId,
+        body,
+        reply_to_message_id: replyTo?.id || null
+      })
+      .select('id, conversation_id, sender_id, body, created_at, read_at, reply_to_message_id')
       .single()
     if (error) setStatus('Не удалось отправить сообщение: ' + error.message)
     else {
-      setMessages(current => current.some(item => item.id === data.id) ? current : [...current, data])
+      const sentMessage = { ...data, reply_to: replyTo ? { id: replyTo.id, sender_id: replyTo.sender_id, body: replyTo.body } : null }
+      setMessages(current => current.some(item => item.id === data.id) ? current : [...current, sentMessage])
       setDraft('')
+      setReplyTo(null)
+      setContextMenuId('')
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current)
       typingChannelRef.current?.untrack()
       await loadConversations(selectedId)
     }
     setSending(false)
+  }
+
+  function beginReply(message) {
+    setReplyTo(message)
+    setContextMenuId('')
+    setReactionPickerId('')
+  }
+
+  function beginReaction(messageId) {
+    setReactionPickerId(current => current === messageId ? '' : messageId)
+    setContextMenuId('')
+  }
+
+  function startMessagePress(messageId) {
+    if (touchTimerRef.current) clearTimeout(touchTimerRef.current)
+    touchTimerRef.current = setTimeout(() => {
+      longPressTriggeredRef.current = true
+      setContextMenuId(messageId)
+      setReactionPickerId('')
+    }, 500)
+  }
+
+  function cancelMessagePress() {
+    if (touchTimerRef.current) clearTimeout(touchTimerRef.current)
+    touchTimerRef.current = null
   }
 
   const selectedConversation = conversations.find(item => item.conversation_id === selectedId)
@@ -321,10 +378,34 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
                           <div className="chat-message-group" key={message.id}>
                             {isNewDay && <div className="chat-date-divider"><span>{formatDay(message.created_at)}</span></div>}
                             <article
-                              className={'chat-message ' + (isMine ? 'mine' : 'theirs')}
-                              onClick={() => isMine && message.read_at && setExpandedReceiptId(current => current === message.id ? '' : message.id)}
+                              className={'chat-message ' + (isMine ? 'mine' : 'theirs') + (contextMenuId === message.id ? ' actions-open' : '')}
+                              onClick={() => {
+                                if (longPressTriggeredRef.current) {
+                                  longPressTriggeredRef.current = false
+                                  return
+                                }
+                                if (isMine && message.read_at) setExpandedReceiptId(current => current === message.id ? '' : message.id)
+                              }}
+                              onTouchStart={() => startMessagePress(message.id)}
+                              onTouchEnd={cancelMessagePress}
+                              onTouchMove={cancelMessagePress}
+                              onContextMenu={event => {
+                                event.preventDefault()
+                                setContextMenuId(message.id)
+                                setReactionPickerId('')
+                              }}
                               aria-label={isMine && message.read_at ? 'Показать время прочтения' : undefined}
                             >
+                              {message.reply_to && (
+                                <div className="chat-reply-quote">
+                                  <small>{message.reply_to.sender_id === currentUserId ? 'Вы' : selectedConversation.display_name}</small>
+                                  <p>{message.reply_to.body}</p>
+                                </div>
+                              )}
+                              <div className="chat-message-actions">
+                                <button type="button" onClick={event => { event.stopPropagation(); beginReply(message) }}>Ответить</button>
+                                <button type="button" onClick={event => { event.stopPropagation(); beginReaction(message.id) }}>Реакция</button>
+                              </div>
                               <p>{message.body}</p>
                               <time>{formatTime(message.created_at)} {isMine && <span className={'chat-message-receipt' + (message.read_at ? ' is-read' : '')} aria-label={message.read_at ? 'Прочитано' : 'Доставлено'}>{message.read_at ? '✓✓' : '✓'}</span>}</time>
                               {showReceiptTime && <small className="chat-message-read-time">✓✓ {formatTime(message.read_at)}</small>}
@@ -339,7 +420,6 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
                                 }, {})).map(([emoji, group]) => (
                                   <button type="button" key={emoji} className={'chat-reaction-chip' + (group.mine ? ' mine' : '')} title={group.names.join(', ')} onClick={event => { event.stopPropagation(); toggleMessageReaction(message.id, emoji) }}>{emoji} <small>{group.count}</small></button>
                                 ))}
-                                <button type="button" className="chat-reaction-add" aria-label="Добавить реакцию" title="Добавить реакцию" onClick={event => { event.stopPropagation(); setReactionPickerId(current => current === message.id ? '' : message.id) }}>＋</button>
                               </div>
                               {reactionPickerId === message.id && <div className="chat-reaction-picker">{starterReactions.map(emoji => <button type="button" key={emoji} onClick={event => { event.stopPropagation(); toggleMessageReaction(message.id, emoji) }}>{emoji}</button>)}</div>}
                             </article>
@@ -350,8 +430,16 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
                       <div ref={messageEndRef} />
                     </div>
                     <form className="chat-compose" onSubmit={sendMessage}>
-                      <textarea value={draft} onChange={updateDraft} maxLength={2000} rows={2} placeholder="Напиши сообщение…" />
-                      <button type="submit" className="primary-button" disabled={!draft.trim() || sending}>{sending ? 'Отправляем…' : 'Отправить'}</button>
+                      {replyTo && (
+                        <div className="chat-reply-preview">
+                          <div><small>Ответ на сообщение</small><p>{replyTo.body}</p></div>
+                          <button type="button" aria-label="Отменить ответ" onClick={() => setReplyTo(null)}>×</button>
+                        </div>
+                      )}
+                      <div className="chat-compose-row">
+                        <textarea value={draft} onChange={updateDraft} maxLength={2000} rows={2} placeholder={replyTo ? 'Напиши ответ…' : 'Напиши сообщение…'} />
+                        <button type="submit" className="primary-button" disabled={!draft.trim() || sending}>{sending ? 'Отправляем…' : 'Отправить'}</button>
+                      </div>
                     </form>
                   </>
                 ) : <div className="chat-no-selection"><span>✉</span><strong>Выбери диалог</strong><p>Или найди читателя по нику, чтобы начать общение.</p></div>}
