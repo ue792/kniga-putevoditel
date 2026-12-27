@@ -2352,3 +2352,23 @@ button, input {
   color: var(--accent-dark);
   font-size: 10px;
 }
+
+
+/* Отметки о прочтении в личных сообщениях */
+.chat-read-setting {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.chat-read-setting input { accent-color: var(--accent-dark); }
+.chat-message-receipt {
+  display: inline-block;
+  margin-left: 5px;
+  color: var(--accent-dark);
+  font-size: 9px;
+  white-space: nowrap;
+}
