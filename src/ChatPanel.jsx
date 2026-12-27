@@ -73,18 +73,9 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
   async function loadMessageReactions(messageRows = messages) {
     const ids = (messageRows || []).map(item => item.id)
     if (!ids.length) { setMessageReactions([]); return }
-    const { data, error } = await supabase.from('chat_message_reactions')
-      .select('id, message_id, user_id, emoji')
-      .in('message_id', ids)
+    const { data, error } = await supabase.rpc('chat_list_message_reactions', { p_message_ids: ids })
     if (error) { setStatus('Не удалось загрузить реакции: ' + error.message); return }
-    const userIds = [...new Set((data || []).map(item => item.user_id))]
-    let profiles = []
-    if (userIds.length) {
-      const { data: profileRows } = await supabase.from('reader_profiles').select('user_id, display_name').in('user_id', userIds)
-      profiles = profileRows || []
-    }
-    const names = Object.fromEntries(profiles.map(profile => [profile.user_id, profile.display_name || 'Читатель']))
-    setMessageReactions((data || []).map(item => ({ ...item, display_name: names[item.user_id] || 'Читатель' })))
+    setMessageReactions(data || [])
   }
 
   async function toggleMessageReaction(messageId, emoji) {
