@@ -83,14 +83,16 @@ export default function ChatPanel({ supabase, session, isAdmin, onClose, onLogin
   }
 
   async function toggleMessageReaction(messageId, emoji) {
-    const ownReaction = messageReactions.find(item => item.message_id === messageId && item.user_id === currentUserId)
-    if (ownReaction?.emoji === emoji) {
-      const { error } = await supabase.from('chat_message_reactions').delete().eq('id', ownReaction.id)
-      if (error) setStatus(error.message)
+    const ownReactions = messageReactions.filter(item => item.message_id === messageId && item.user_id === currentUserId)
+    const existingReaction = ownReactions.find(item => item.emoji === emoji)
+    if (existingReaction) {
+      const { error } = await supabase.from('chat_message_reactions').delete().eq('id', existingReaction.id)
+      if (error) setStatus('Не удалось убрать реакцию: ' + error.message)
+    } else if (ownReactions.length >= 3) {
+      setStatus('На одно сообщение можно поставить не больше трёх разных реакций от себя.')
     } else {
-      const { error } = await supabase.from('chat_message_reactions').upsert(
-        { message_id: messageId, user_id: currentUserId, emoji },
-        { onConflict: 'message_id,user_id' }
+      const { error } = await supabase.from('chat_message_reactions').insert(
+        { message_id: messageId, user_id: currentUserId, emoji }
       )
       if (error) setStatus(error.message.includes('максимум три') ? 'Под сообщением уже есть три разные реакции.' : 'Не удалось поставить реакцию: ' + error.message)
     }
