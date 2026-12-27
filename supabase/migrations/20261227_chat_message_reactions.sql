@@ -133,3 +133,30 @@ begin
   end if;
 end;
 $$;
+
+
+-- Имена участников реакции возвращаются только собеседникам соответствующего диалога.
+create or replace function public.chat_list_message_reactions(p_message_ids uuid[])
+returns table(id uuid, message_id uuid, user_id uuid, emoji text, display_name text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    reactions.id,
+    reactions.message_id,
+    reactions.user_id,
+    reactions.emoji,
+    coalesce(nullif(trim(profiles.display_name), ''), 'Читатель')
+  from public.chat_message_reactions as reactions
+  join public.chat_messages as messages on messages.id = reactions.message_id
+  join public.chat_conversations as conversations on conversations.id = messages.conversation_id
+  left join public.reader_profiles as profiles on profiles.user_id = reactions.user_id
+  where auth.uid() is not null
+    and auth.uid() in (conversations.user_a, conversations.user_b)
+    and reactions.message_id = any(coalesce(p_message_ids, array[]::uuid[]));
+$$;
+
+revoke all on function public.chat_list_message_reactions(uuid[]) from public;
+grant execute on function public.chat_list_message_reactions(uuid[]) to authenticated;
