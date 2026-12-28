@@ -376,7 +376,7 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
         <div className="account-heading">
           <div className="account-avatar account-avatar-decorated">
             {profile.avatar_url ? <img src={profile.avatar_url} alt="Аватар профиля" /> : (profile.display_name || session.user.email || 'Ч').slice(0, 1).toUpperCase()}
-            {profile.avatar_decoration && <span className={`profile-decoration profile-decoration-${profile.avatar_decoration}`} aria-hidden="true" />}
+            {profile.avatar_decoration && <img className={`profile-decoration profile-decoration-${profile.avatar_decoration}`} src={`https://tvtalbmybqneagxizbsg.supabase.co/storage/v1/object/public/book-covers/profile-decorations/${profile.avatar_decoration}.png`} alt="" aria-hidden="true" />}
           </div>
           <div><div className="eyebrow">ЛИЧНАЯ БИБЛИОТЕКА</div><h2>{profile.display_name || session.user.email}</h2><p>{session.user.email}{isAdmin ? ' · Администратор' : ''}</p></div>
         </div>
