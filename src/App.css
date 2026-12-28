@@ -2619,6 +2619,7 @@ button, input {
 .account-avatar.account-avatar-decorated > img.profile-decoration-gift {
   --decoration-width: 48px;
   --decoration-top: -27px;
+  left: calc(50% + 18px);
 }
 .account-avatar.account-avatar-decorated > img.profile-decoration-reindeer-antlers {
   --decoration-width: 76px;
