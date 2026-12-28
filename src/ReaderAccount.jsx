@@ -4,6 +4,7 @@ const emptyProfile = {
   display_name: '',
   bio: '',
   avatar_url: '',
+  avatar_decoration: '',
   mascot_choice: 'auto',
   mascot_name: ''
 }
@@ -157,6 +158,7 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
       display_name: profile.display_name.trim() || 'Читатель',
       bio: profile.bio.trim(),
       avatar_url: profile.avatar_url.trim(),
+      avatar_decoration: profile.avatar_decoration || '',
       mascot_choice: profile.mascot_choice,
       mascot_name: profile.mascot_name.trim()
     }
@@ -372,8 +374,9 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
       <section className="account-modal account-modal-wide" onClick={event => event.stopPropagation()}>
         <button className="modal-close" onClick={onClose} aria-label="Закрыть">×</button>
         <div className="account-heading">
-          <div className="account-avatar">
+          <div className="account-avatar account-avatar-decorated">
             {profile.avatar_url ? <img src={profile.avatar_url} alt="Аватар профиля" /> : (profile.display_name || session.user.email || 'Ч').slice(0, 1).toUpperCase()}
+            {profile.avatar_decoration && <span className={`profile-decoration profile-decoration-${profile.avatar_decoration}`} aria-hidden="true" />}
           </div>
           <div><div className="eyebrow">ЛИЧНАЯ БИБЛИОТЕКА</div><h2>{profile.display_name || session.user.email}</h2><p>{session.user.email}{isAdmin ? ' · Администратор' : ''}</p></div>
         </div>
@@ -390,6 +393,8 @@ export default function ReaderAccount({ supabase, session, isAdmin, books, onClo
           <label>Ссылка на аватар (необязательно)<input type="url" placeholder="https://…" value={profile.avatar_url} onChange={event => setProfile(current => ({ ...current, avatar_url: event.target.value }))} /></label>
           <label>Или загрузи изображение (PNG, JPG или WebP, до 5 МБ)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadAvatar} disabled={avatarBusy} /></label>
           {avatarBusy && <small className="account-upload-status">Загружаем аватар…</small>}
+          <label>Украшение над аватаром<select value={profile.avatar_decoration || ''} onChange={event => setProfile(current => ({ ...current, avatar_decoration: event.target.value }))}><option value="">Без украшения</option><option value="ornament-topper">Золотая верхушка ёлочной игрушки</option><option value="gift">Подарок</option><option value="reindeer-antlers">Оленьи рожки</option><option value="santa-hat">Новогодняя шапка</option><option value="pink-bow">Розовый бант</option></select></label>
+          <small className="account-upload-status">Украшение появится над аватаром после сохранения профиля.</small>
           <label>О себе<textarea rows="3" maxLength={300} placeholder="Пара слов о себе и своих книжных интересах…" value={profile.bio} onChange={event => setProfile(current => ({ ...current, bio: event.target.value }))} /></label>
           <div className="profile-settings-grid">
             <label>Хранитель библиотеки<select value={profile.mascot_choice} onChange={event => setProfile(current => ({ ...current, mascot_choice: event.target.value }))}><option value="auto">Автоматически по теме</option><option value="raven">Ворон</option><option value="snake">Змея</option></select></label>
