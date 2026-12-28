@@ -2584,53 +2584,51 @@ button, input {
 }
 
 
-/* Круглый аватар и отдельный слой украшения */
-.account-avatar-decorated {
+/* Украшения профиля: масштаб относительно аватара 66×66 px */
+.account-avatar.account-avatar-decorated {
   position: relative;
   overflow: visible;
   border-radius: 50%;
   isolation: isolate;
-  clip-path: none;
 }
-.account-avatar-decorated > img:not(.profile-decoration) {
+.account-avatar.account-avatar-decorated > img:not(.profile-decoration) {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   border-radius: 50%;
-  clip-path: circle(50%);
 }
-.account-avatar-decorated {
-  border-radius: 50%;
-}
-.profile-decoration {
+.account-avatar.account-avatar-decorated > img.profile-decoration {
   position: absolute;
   z-index: 4;
   left: 50%;
-  top: 0;
-  display: block;
+  top: var(--decoration-top);
+  width: var(--decoration-width);
   height: auto;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
   object-fit: contain;
   transform: translateX(-50%);
   pointer-events: none;
 }
-.profile-decoration-ornament-topper {
-  width: 30px;
-  top: -34px;
+.account-avatar.account-avatar-decorated > img.profile-decoration-ornament-topper {
+  --decoration-width: 24px;
+  --decoration-top: -22px;
 }
-.profile-decoration-gift {
-  width: 42px;
-  top: -34px;
+.account-avatar.account-avatar-decorated > img.profile-decoration-gift {
+  --decoration-width: 48px;
+  --decoration-top: -39px;
 }
-.profile-decoration-reindeer-antlers {
-  width: 86px;
-  top: -39px;
+.account-avatar.account-avatar-decorated > img.profile-decoration-reindeer-antlers {
+  --decoration-width: 76px;
+  --decoration-top: -24px;
 }
-.profile-decoration-santa-hat {
-  width: 68px;
-  top: -54px;
+.account-avatar.account-avatar-decorated > img.profile-decoration-santa-hat {
+  --decoration-width: 52px;
+  --decoration-top: -43px;
 }
-.profile-decoration-pink-bow {
-  width: 76px;
-  top: -44px;
+.account-avatar.account-avatar-decorated > img.profile-decoration-pink-bow {
+  --decoration-width: 56px;
+  --decoration-top: -34px;
 }
