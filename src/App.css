@@ -2582,3 +2582,26 @@ button, input {
   .chat-compose-row { align-items: stretch; }
   .chat-compose-row button { padding: 10px 12px; }
 }
+
+
+/* Украшения аватаров профиля */
+.account-avatar-decorated { position:relative; overflow:visible; }
+.profile-decoration {
+  position:absolute;
+  z-index:3;
+  left:50%;
+  top:-34%;
+  width:92%;
+  height:62%;
+  transform:translateX(-50%);
+  background-image:url('/profile-decorations.webp');
+  background-repeat:no-repeat;
+  background-size:300% 200%;
+  pointer-events:none;
+}
+.profile-decoration-ornament-topper { background-position:0% 0%; width:42%; height:58%; top:-43%; }
+.profile-decoration-gift { background-position:50% 0%; width:72%; height:75%; top:-42%; }
+.profile-decoration-reindeer-antlers { background-position:100% 0%; width:115%; height:76%; top:-49%; }
+.profile-decoration-santa-hat { background-position:0% 100%; width:92%; height:105%; top:-59%; }
+.profile-decoration-pink-bow { background-position:50% 100%; width:105%; height:95%; top:-58%; }
+.profile-form > label select { width:100%; border:1px solid var(--line); background:var(--surface); color:var(--text); border-radius:4px; padding:12px 13px; font:inherit; font-size:13px; }
