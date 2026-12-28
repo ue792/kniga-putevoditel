@@ -2628,6 +2628,7 @@ button, input {
 .account-avatar.account-avatar-decorated > img.profile-decoration-santa-hat {
   --decoration-width: 60px;
   --decoration-top: -15px;
+  left: calc(50% - 14px);
 }
 .account-avatar.account-avatar-decorated > img.profile-decoration-pink-bow {
   --decoration-width: 62px;
