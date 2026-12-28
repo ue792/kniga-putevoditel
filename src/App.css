@@ -2618,17 +2618,17 @@ button, input {
 }
 .account-avatar.account-avatar-decorated > img.profile-decoration-gift {
   --decoration-width: 48px;
-  --decoration-top: -39px;
+  --decoration-top: -27px;
 }
 .account-avatar.account-avatar-decorated > img.profile-decoration-reindeer-antlers {
   --decoration-width: 76px;
-  --decoration-top: -24px;
+  --decoration-top: -36px;
 }
 .account-avatar.account-avatar-decorated > img.profile-decoration-santa-hat {
   --decoration-width: 52px;
-  --decoration-top: -43px;
+  --decoration-top: -31px;
 }
 .account-avatar.account-avatar-decorated > img.profile-decoration-pink-bow {
   --decoration-width: 56px;
-  --decoration-top: -34px;
+  --decoration-top: -24px;
 }
