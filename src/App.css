@@ -2625,10 +2625,10 @@ button, input {
   --decoration-top: -36px;
 }
 .account-avatar.account-avatar-decorated > img.profile-decoration-santa-hat {
-  --decoration-width: 52px;
-  --decoration-top: -31px;
+  --decoration-width: 60px;
+  --decoration-top: -15px;
 }
 .account-avatar.account-avatar-decorated > img.profile-decoration-pink-bow {
-  --decoration-width: 56px;
-  --decoration-top: -24px;
+  --decoration-width: 62px;
+  --decoration-top: -20px;
 }
